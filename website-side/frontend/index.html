@@ -26,40 +26,117 @@
       }
     </script>
     <style>
-      /* Welcome screen shown from the first paint until the first data arrives
-         (removed by src/lib/splash.ts). Plain CSS so it needs no JavaScript bundle. */
-      #alty-splash { position: fixed; inset: 0; z-index: 99999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 24px; background: #242424; color: #F2F2F2; font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; text-align: center; transition: opacity .45s ease, visibility .45s ease; }
+      /* First-paint skeleton; plain CSS lets it render before the app bundle. */
+      #alty-splash { position: fixed; inset: 0; z-index: 99999; overflow: auto; padding: 0 24px 40px; background: #242424; color: #F2F2F2; font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; transition: opacity .45s ease, visibility .45s ease; }
       html[data-theme="light"] #alty-splash { background: #F4F6F2; color: #111719; }
       #alty-splash.is-done { opacity: 0; visibility: hidden; }
-      #alty-splash .s-kicker { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .28em; text-transform: uppercase; color: #BDBDBD; animation: alty-splash-rise .6s .1s ease-out both; }
-      html[data-theme="light"] #alty-splash .s-kicker { color: #566158; }
-      #alty-splash h1 { margin: 8px 0 0; font-size: clamp(26px, 6vw, 40px); font-weight: 800; line-height: 1.1; letter-spacing: -.01em; animation: alty-splash-rise .6s .18s ease-out both; }
-      #alty-splash h1 span { color: #C7F000; }
-      html[data-theme="light"] #alty-splash h1 span { color: #5E7E00; }
-      #alty-splash .s-sub { margin: 8px 0 0; font-size: 14px; color: #BDBDBD; animation: alty-splash-rise .6s .26s ease-out both; }
-      html[data-theme="light"] #alty-splash .s-sub { color: #566158; }
-      #alty-splash .s-track { width: min(320px, 78vw); height: 6px; margin-top: 34px; overflow: hidden; border-radius: 999px; background: rgba(255, 255, 255, .12); animation: alty-splash-rise .6s .34s ease-out both; }
-      html[data-theme="light"] #alty-splash .s-track { background: rgba(17, 23, 25, .1); }
-      /* Fills quickly at first, then slows toward 92% while waiting; jumps to 100% when done. */
-      #alty-splash .s-bar { width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #8FB300, #C7F000); animation: alty-splash-fill 14s cubic-bezier(.08, .8, .2, 1) .3s forwards; }
-      html[data-theme="light"] #alty-splash .s-bar { background: linear-gradient(90deg, #4A6400, #7FA600); }
-      #alty-splash.is-done .s-bar { width: 100% !important; animation: none; transition: width .3s ease-out; }
-      #alty-splash .s-status { min-height: 18px; margin: 12px 0 0; font-size: 12px; color: #BDBDBD; transition: opacity .3s ease; }
-      html[data-theme="light"] #alty-splash .s-status { color: #566158; }
-      @keyframes alty-splash-fill { from { width: 0; } 35% { width: 55%; } to { width: 92%; } }
-      @keyframes alty-splash-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+      #alty-splash .s-shell { width: min(1180px, 100%); margin: 0 auto; }
+      #alty-splash .s-header { display: flex; height: 76px; align-items: center; justify-content: space-between; gap: 24px; border-bottom: 1px solid rgba(255,255,255,.1); }
+      html[data-theme="light"] #alty-splash .s-header { border-color: rgba(17,23,25,.1); }
+      #alty-splash .s-brand { display: flex; align-items: center; gap: 12px; }
+      #alty-splash .s-brand-mark { width: 40px; height: 40px; border-radius: 13px; }
+      #alty-splash .s-brand-copy { display: grid; gap: 7px; }
+      #alty-splash .s-nav { display: flex; gap: 14px; }
+      #alty-splash .s-nav .s-block { width: 74px; height: 12px; }
+      #alty-splash .s-shell-body { padding-top: 28px; }
+      #alty-splash .s-hero { display: grid; grid-template-columns: 1.1fr .9fr; align-items: center; gap: 48px; min-height: 360px; padding: 36px 5%; border: 1px solid rgba(255,255,255,.1); border-radius: 32px; background: rgba(255,255,255,.025); }
+      html[data-theme="light"] #alty-splash .s-hero { border-color: rgba(17,23,25,.1); background: rgba(17,23,25,.02); }
+      #alty-splash .s-copy { display: grid; justify-items: start; gap: 18px; }
+      #alty-splash .s-kicker { width: 132px; height: 11px; }
+      #alty-splash .s-title { display: grid; width: min(100%, 520px); gap: 12px; }
+      #alty-splash .s-title .s-block:first-child { width: 92%; height: 34px; }
+      #alty-splash .s-title .s-block:last-child { width: 72%; height: 34px; }
+      #alty-splash .s-description { display: grid; width: min(100%, 470px); gap: 9px; }
+      #alty-splash .s-description .s-block { height: 11px; }
+      #alty-splash .s-description .s-block:last-child { width: 68%; }
+      #alty-splash .s-actions { display: flex; gap: 12px; margin-top: 6px; }
+      #alty-splash .s-actions .s-block { width: 148px; height: 42px; border-radius: 12px; }
+      #alty-splash .s-stats { display: flex; gap: 30px; margin-top: 12px; }
+      #alty-splash .s-stat { display: grid; justify-items: center; gap: 8px; }
+      #alty-splash .s-stat .s-block:first-child { width: 56px; height: 25px; }
+      #alty-splash .s-stat .s-block:last-child { width: 105px; height: 9px; }
+      #alty-splash .s-feature { display: grid; gap: 12px; padding: 15px; border: 1px solid rgba(255,255,255,.1); border-radius: 20px; background: rgba(255,255,255,.035); }
+      html[data-theme="light"] #alty-splash .s-feature { border-color: rgba(17,23,25,.1); background: rgba(17,23,25,.035); }
+      #alty-splash .s-feature .s-image { width: 100%; aspect-ratio: 16 / 10; border-radius: 13px; }
+      #alty-splash .s-feature .s-block:nth-child(2) { width: 64%; height: 13px; }
+      #alty-splash .s-feature .s-block:nth-child(3) { width: 42%; height: 10px; }
+      #alty-splash .s-section { display: grid; gap: 18px; margin-top: 36px; }
+      #alty-splash .s-section-title { display: grid; width: min(300px, 80%); gap: 9px; }
+      #alty-splash .s-section-title .s-block:first-child { width: 104px; height: 9px; }
+      #alty-splash .s-section-title .s-block:last-child { width: 82%; height: 20px; }
+      #alty-splash .s-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+      #alty-splash .s-card { display: grid; gap: 12px; padding: 12px; border: 1px solid rgba(255,255,255,.1); border-radius: 18px; background: rgba(255,255,255,.025); }
+      html[data-theme="light"] #alty-splash .s-card { border-color: rgba(17,23,25,.1); background: rgba(17,23,25,.02); }
+      #alty-splash .s-card .s-image { width: 100%; aspect-ratio: 4 / 3; border-radius: 12px; }
+      #alty-splash .s-card .s-block:nth-child(2) { width: 76%; height: 13px; }
+      #alty-splash .s-card .s-block:nth-child(3) { width: 54%; height: 10px; }
+      #alty-splash .s-card .s-block:nth-child(4) { width: 38%; height: 17px; margin-top: 2px; }
+      #alty-splash .s-block { position: relative; overflow: hidden; border-radius: 999px; background: rgba(255,255,255,.11); }
+      html[data-theme="light"] #alty-splash .s-block { background: rgba(17,23,25,.1); }
+      #alty-splash .s-block::after { position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgba(255,255,255,.13), transparent); animation: alty-skeleton-shimmer 1.5s ease-in-out infinite; content: ""; }
+      html[data-theme="light"] #alty-splash .s-block::after { background: linear-gradient(90deg, transparent, rgba(255,255,255,.72), transparent); }
+      @keyframes alty-skeleton-shimmer { to { transform: translateX(100%); } }
+      #alty-splash .s-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; clip-path: inset(50%); }
+      @media (max-width: 760px) {
+        #alty-splash .s-nav { display: none; }
+        #alty-splash .s-hero { grid-template-columns: 1fr; gap: 28px; padding: 28px 7%; }
+        #alty-splash .s-feature { display: none; }
+        #alty-splash .s-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        #alty-splash .s-card:last-child { display: none; }
+      }
+      @media (max-width: 480px) {
+        #alty-splash { padding: 0 14px 28px; }
+        #alty-splash .s-header { height: 64px; }
+        #alty-splash .s-brand-mark { width: 34px; height: 34px; }
+        #alty-splash .s-hero { min-height: 300px; padding: 26px 20px; }
+        #alty-splash .s-title .s-block:first-child, #alty-splash .s-title .s-block:last-child { height: 26px; }
+        #alty-splash .s-actions { flex-wrap: wrap; }
+        #alty-splash .s-actions .s-block { width: 128px; height: 38px; }
+        #alty-splash .s-stats { gap: 18px; }
+        #alty-splash .s-cards { grid-template-columns: 1fr; }
+        #alty-splash .s-card:not(:first-child) { display: none; }
+      }
       @media (prefers-reduced-motion: reduce) {
-        #alty-splash .s-kicker, #alty-splash h1, #alty-splash .s-sub, #alty-splash .s-track { animation: none; }
+        #alty-splash .s-block::after { animation: none; }
       }
     </style>
   </head>
   <body>
     <div id="alty-splash" role="status" aria-live="polite">
-      <p class="s-kicker">Welcome to</p>
-      <h1><span>Abellar</span> Realty</h1>
-      <p class="s-sub">ALTY Property Finder</p>
-      <div class="s-track" aria-hidden="true"><div class="s-bar"></div></div>
-      <p class="s-status">Loading properties…</p>
+      <span class="s-sr-only">Loading property system…</span>
+      <div class="s-shell" aria-hidden="true">
+        <header class="s-header">
+          <div class="s-brand">
+            <span class="s-block s-brand-mark"></span>
+            <span class="s-brand-copy"><span class="s-block" style="width: 132px; height: 11px"></span><span class="s-block" style="width: 88px; height: 8px"></span></span>
+          </div>
+          <div class="s-nav"><span class="s-block"></span><span class="s-block"></span><span class="s-block"></span></div>
+          <span class="s-block" style="width: 40px; height: 40px; border-radius: 12px"></span>
+        </header>
+        <main class="s-shell-body">
+          <section class="s-hero">
+            <div class="s-copy">
+              <span class="s-block s-kicker"></span>
+              <div class="s-title"><span class="s-block"></span><span class="s-block"></span></div>
+              <div class="s-description"><span class="s-block"></span><span class="s-block"></span><span class="s-block"></span></div>
+              <div class="s-actions"><span class="s-block"></span><span class="s-block"></span></div>
+              <div class="s-stats">
+                <span class="s-stat"><span class="s-block"></span><span class="s-block"></span></span>
+                <span class="s-stat"><span class="s-block"></span><span class="s-block"></span></span>
+              </div>
+            </div>
+            <div class="s-feature"><span class="s-block s-image"></span><span class="s-block"></span><span class="s-block"></span></div>
+          </section>
+          <section class="s-section">
+            <div class="s-section-title"><span class="s-block"></span><span class="s-block"></span></div>
+            <div class="s-cards">
+              <div class="s-card"><span class="s-block s-image"></span><span class="s-block"></span><span class="s-block"></span><span class="s-block"></span></div>
+              <div class="s-card"><span class="s-block s-image"></span><span class="s-block"></span><span class="s-block"></span><span class="s-block"></span></div>
+              <div class="s-card"><span class="s-block s-image"></span><span class="s-block"></span><span class="s-block"></span><span class="s-block"></span></div>
+            </div>
+          </section>
+        </main>
+      </div>
     </div>
     <script>
       // Same theme as the app (src/hooks/useTheme.ts), set before the splash paints,
@@ -69,18 +146,6 @@
         try { theme = localStorage.getItem("alty-theme") } catch (e) {}
         if (theme !== "light" && theme !== "dark") theme = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"
         document.documentElement.dataset.theme = theme
-        var splash = document.getElementById("alty-splash")
-        var status = splash.querySelector(".s-status")
-        if (/^\/manage(\/|$)/.test(location.pathname)) {
-          splash.querySelector("h1").innerHTML = "<span>Alty</span> MSA"
-          splash.querySelector(".s-sub").textContent = "Abellar Realty Management System"
-          status.textContent = "Getting things ready…"
-        }
-        // The server can take a while to wake up on the first visit: say so.
-        var later = [[4000, "Connecting to the server…"], [10000, "Waking up the server, this can take a few more seconds…"]]
-        later.forEach(function (step) {
-          setTimeout(function () { if (status.isConnected) status.textContent = step[1] }, step[0])
-        })
       })()
     </script>
     <div id="root"></div>

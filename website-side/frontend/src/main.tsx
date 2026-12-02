@@ -11,7 +11,7 @@ import { setupPwa } from "./lib/pwa"
 import { dismissSplashWhenReady } from "./lib/splash"
 import { moveToOwnHost } from "./lib/hosts"
 
-// Count API requests before anything fetches (the welcome screen waits for the first data).
+// Count API requests before anything fetches (the first-paint skeleton waits for initial data).
 installFetchTracking()
 // Installable app: service worker + the browser's install prompt.
 setupPwa()
@@ -28,6 +28,6 @@ if (!moveToOwnHost()) {
       </ThemeProvider>
     </StrictMode>,
   )
-  // The welcome screen (index.html) stays until the first data has arrived.
+  // The first-paint skeleton (index.html) stays until the first data has arrived.
   dismissSplashWhenReady()
 }

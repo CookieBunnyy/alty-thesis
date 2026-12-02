@@ -245,9 +245,16 @@ const CameraController: React.FC<{
 const LotBoundaries: React.FC<{
   properties: Property[];
   selected: Property | null;
-  hoveredPropertyId: number | null;
+  hoveredPropertyId: Property["listing_id"] | null;
   onSelect: (property: Property) => void;
 }> = ({ properties, selected, hoveredPropertyId, onSelect }) => {
+  const map = useMap();
+  const [zoom, setZoom] = useState(map.getZoom());
+  useEffect(() => {
+    const updateZoom = () => setZoom(map.getZoom());
+    map.on("zoomend", updateZoom);
+    return () => { map.off("zoomend", updateZoom); };
+  }, [map]);
   const activeId = selected?.listing_id ?? hoveredPropertyId;
   const lots = properties.filter((p) => p.boundary && p.listing_id === activeId);
   return (
@@ -566,7 +573,7 @@ export const PropertyMap: React.FC<MapProps> = ({
     if (points.length === 1) return L.latLngBounds(circleBounds({ lat: points[0][0], lng: points[0][1] }, 15_000)).pad(0.1);
     return L.latLngBounds(points).pad(0.25);
   }, [areas, lockToAreas, properties]);
-  const [hoveredPropertyId, setHoveredPropertyId] = useState<number | null>(null);
+  const [hoveredPropertyId, setHoveredPropertyId] = useState<Property["listing_id"] | null>(null);
   const [chosenAreaId, setChosenAreaId] = useState<string | null>(null);
   const selectedArea = selectedProperty
     ? areas.find((area) => area.properties.some((p) => p.listing_id === selectedProperty.listing_id)) ?? null

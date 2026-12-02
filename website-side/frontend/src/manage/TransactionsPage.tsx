@@ -36,7 +36,7 @@ export function TransactionsPage() {
     const month = location.search.get("month")
     return month && /^\d{4}-(0[1-9]|1[0-2])$/.test(month)
       ? { year: month.slice(0, 4), quarter: "", month: month.slice(5) }
-      : thisMonth
+      : thisMonth()
   })
   const [team, setTeam] = useState("")
   const [view, setView] = useState<"board" | "records" | "pipeline">(

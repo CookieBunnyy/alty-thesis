@@ -1,11 +1,11 @@
-// The welcome screen in index.html covers the first load. It stays until the
+// The first-paint skeleton in index.html stays until the
 // page's first requests to the ALTY servers have finished (so visitors never
 // see a blank page while the database is read), at least briefly so it
 // doesn't flash, and never longer than MAX_MS: after that the page shows its
 // own loading placeholders.
 import { isActive, onActivityChange } from "./loading"
 
-const MIN_MS = 900 // from the first paint, so the welcome doesn't flash by
+const MIN_MS = 900 // from the first paint, so the skeleton doesn't flash by
 const QUIET_MS = 250 // no requests for this long = the first data is in
 const NONE_MS = 3000 // a page that requests nothing still gets past the welcome
 const MAX_MS = 20000
