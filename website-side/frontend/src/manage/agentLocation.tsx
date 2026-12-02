@@ -8,6 +8,8 @@ import { LocationPicker } from "./LocationPicker"
 import { useStaffAuth } from "./staffContext"
 import { useToast } from "./toastContext"
 import { t } from "./i18n"
+import { PhilippinePhoneInput } from "@/components/PhilippinePhoneInput"
+import { internationalMobileNumber, isPhilippineMobileNumber } from "@/lib/phone"
 
 type AgentPlace = {
   agent_id: string; full_name: string; phone_number: string | null
@@ -20,13 +22,19 @@ function PhoneRow({ agent, own, onSaved }: { agent: AgentPlace; own?: boolean; o
   const [editing, setEditing] = useState(false)
   const [value, setValue] = useState(agent.phone_number ?? "")
   const [busy, setBusy] = useState(false)
+  const [phoneError, setPhoneError] = useState("")
   const has = Boolean(agent.phone_number)
 
   const save = async (event: FormEvent) => {
     event.preventDefault()
+    setPhoneError("")
+    if (value.trim() && !isPhilippineMobileNumber(value)) {
+      setPhoneError(t("Enter a valid Philippine mobile number."))
+      return
+    }
     setBusy(true)
     try {
-      await api(`/agents/${encodeURIComponent(agent.agent_id)}/phone`, { method: "PUT", body: JSON.stringify({ phone_number: value.trim() || null }) })
+      await api(`/agents/${encodeURIComponent(agent.agent_id)}/phone`, { method: "PUT", body: JSON.stringify({ phone_number: value.trim() ? internationalMobileNumber(value) : null }) })
       toast(t(own ? "Buyers can now call or text you from the website." : "Mobile number saved."))
       setEditing(false)
       await onSaved()
@@ -42,11 +50,11 @@ function PhoneRow({ agent, own, onSaved }: { agent: AgentPlace; own?: boolean; o
       {editing ? (
         <form onSubmit={save} className="flex w-full flex-wrap items-end gap-2">
           <label className="min-w-0 flex-1 text-sm font-medium">{t("Mobile number")}
-            <input autoFocus inputMode="tel" value={value} onChange={(e) => setValue(e.target.value)} placeholder="0917 123 4567"
-              className="mt-1 block min-h-10 w-full rounded-xl border border-ab-border bg-ab-input px-3 text-sm focus:border-ab-accent focus:outline-none" />
+            <PhilippinePhoneInput value={value} onChange={setValue} />
           </label>
           <Button onClick={() => { setEditing(false); setValue(agent.phone_number ?? "") }} disabled={busy}>{t("Cancel")}</Button>
           <Button type="submit" variant="primary" disabled={busy}>{busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} {t("Save")}</Button>
+          {phoneError && <p role="alert" className="w-full text-xs text-ab-danger">{phoneError}</p>}
         </form>
       ) : (
         <>

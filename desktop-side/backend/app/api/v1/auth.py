@@ -164,11 +164,9 @@ def request_password_reset(payload: PasswordResetRequest, request: Request, back
 
 @router.post("/password-reset/ask", status_code=202)
 def ask_password_reset(payload: PasswordResetAsk, request: Request, db: Session = Depends(get_db)):
-    """Forgot password while email isn't set up: the request goes to the
-    Administrator. The answer is the same whether or not the account exists;
-    only this browser gets the secret that can finish the reset."""
-    if settings.password_reset_enabled:
-        raise HTTPException(status_code=409, detail="Use the email reset link instead.")
+    """Submit an email-based password reset request for Administrator review.
+    The answer is the same whether or not the account exists; only this
+    browser gets the secret that can finish the reset."""
     ip = client_ip(request)
     if (settings.captcha_enabled
             and throttle.count(db, throttle.RESET_IP, ip, timedelta(hours=1)) >= 3

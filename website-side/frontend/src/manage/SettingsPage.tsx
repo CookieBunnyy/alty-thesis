@@ -15,7 +15,7 @@ import { useGuide } from "./guideContext"
 type Sync = { enabled: boolean; counts: Record<string, Record<string, number>> }
 type PushReport = { reason?: string; tables?: Record<string, { pushed: number; failed: number; errors: string[] }>; warnings?: string[] }
 
-/** Everyone: appearance and language. Administrator: system configuration and
+/** Everyone: appearance and language. Administrator: synchronization and
  *  pushing pending records to the central database (same rules as the desktop). */
 export function SettingsPage() {
   const { user, api, reloadUser } = useStaffAuth()
@@ -25,7 +25,7 @@ export function SettingsPage() {
   const isAdmin = user?.role === "Administrator"
   return (
     <div className="mx-auto max-w-5xl space-y-5">
-      <PageHeader title="How ALTY looks and works for you" subtitle={isAdmin ? "Appearance, language, system configuration and synchronization." : "Choose how the Management System looks and which language it uses."} />
+      <PageHeader title="How ALTY looks and works for you" subtitle={isAdmin ? "Appearance, language and synchronization." : "Choose how the Management System looks and which language it uses."} />
       {user && (
         <Section title="Profile picture">
           <div className="flex flex-wrap items-center gap-4">
@@ -77,7 +77,7 @@ export function SettingsPage() {
         </div>
       </Section>
       <HelpSettings />
-      {isAdmin ? <AdminSettings /> : <p className="text-xs text-ab-faint">{t("System configuration is available to the Administrator.")}</p>}
+      {isAdmin && <AdminSettings />}
       <SignOutSection />
     </div>
   )
@@ -132,9 +132,9 @@ function AdminSettings() {
   const { api } = useStaffAuth()
   const toast = useToast()
   const [pushing, setPushing] = useState(false)
-  const load = useCallback(() => Promise.all([api<Record<string, Record<string, unknown>>>("/system/settings"), api<Sync>("/system/sync")]), [api])
+  const load = useCallback(() => api<Sync>("/system/sync"), [api])
   const { data, error, loading, reload } = useApiData(load, "settings")
-  const [config, sync] = data ?? [null, null]
+  const sync = data
   const pending = sync ? Object.values(sync.counts).reduce((s, c) => s + (c.PENDING ?? 0), 0) : 0
 
   const push = async () => {
@@ -152,10 +152,6 @@ function AdminSettings() {
     }
   }
 
-  const show = (value: unknown): string =>
-    value === null || value === undefined ? "—" : typeof value === "boolean" ? t(value ? "Yes" : "No")
-      : Array.isArray(value) ? value.join(", ") : typeof value === "object" ? Object.entries(value as Record<string, unknown>).map(([k, v]) => `${statusLabel(k)}: ${show(v)}`).join(" · ") : String(value)
-
   return (
     <>
       <LoadState loading={loading && !data} error={error} onRetry={reload} />
@@ -172,20 +168,6 @@ function AdminSettings() {
               </div>
             ))}
           </div>
-        </Section>
-      )}
-      {config && (
-        <Section title="System configuration (read-only)">
-          <p className="mb-3 text-xs text-ab-faint">{t("Values the API server is running with. Secrets are never shown; settings are changed in the server's environment (Render), not here.")}</p>
-          <dl className="divide-y divide-ab-border text-sm">
-            {Object.entries(config).flatMap(([section, values]) => Object.entries(values).map(([key, value]) => (
-              <div key={`${section}.${key}`} className="grid gap-1 py-2 sm:grid-cols-[180px_200px_1fr]">
-                <dt className="text-xs font-semibold uppercase tracking-wide text-ab-faint">{statusLabel(section)}</dt>
-                <dt className="text-ab-muted">{statusLabel(key)}</dt>
-                <dd className="break-words font-medium">{show(value)}</dd>
-              </div>
-            )))}
-          </dl>
         </Section>
       )}
     </>

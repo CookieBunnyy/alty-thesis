@@ -9,6 +9,8 @@ from sqlalchemy import update
 from app.core.config import settings
 from app.core.database import SessionLocal
 from app.models.auth_security import PasswordResetRequest
+from app.models.client import Client
+from app.models.user import User
 from tests.conftest import _make_user, login
 
 ASK = "/api/v1/auth/password-reset/ask"
@@ -95,6 +97,41 @@ def test_unknown_accounts_look_the_same_and_buyers_can_request_admin_help(api, a
     assert item["user"]["username"] == "buyer@example.com"
 
 
+def test_buyer_profile_email_finds_account_when_login_name_differs(api, admin):
+    api.post("/api/v1/client/register", json={
+        "full_name": "Buyer", "email": "buyer@example.com", "phone_number": "0917 111 2222",
+        "password": "s3cret-pass"})
+    with SessionLocal() as session:
+        user = session.query(User).filter(User.role == "Client").one()
+        client = session.get(Client, user.client_id)
+        user.username = "buyer-login"
+        user.email = None
+        client.email = "buyer@example.com"
+        session.commit()
+
+    asked = _ask(api, "buyer@example.com")
+    [item] = _open(api, admin)
+    assert _status(api, asked["request_token"]) == "PENDING"
+    assert item["user"]["role"] == "Client" and item["user"]["username"] == "buyer-login"
+
+
+def test_staff_email_takes_precedence_over_matching_buyer_profile(api, admin):
+    _make_user("staff-login", "Filing Manager")
+    api.post("/api/v1/client/register", json={
+        "full_name": "Buyer", "email": "shared@example.com", "phone_number": "0917 111 2222",
+        "password": "s3cret-pass"})
+    with SessionLocal() as session:
+        staff = session.query(User).filter(User.username == "staff-login").one()
+        staff.email = "shared@example.com"
+        session.commit()
+
+    asked = _ask(api, "shared@example.com")
+    [item] = _open(api, admin)
+    assert _status(api, asked["request_token"]) == "PENDING"
+    assert item["user"]["username"] == "staff-login"
+    assert item["user"]["role"] != "Client"
+
+
 def test_only_the_administrator_decides(api, admin, employee):
     _make_user("filer", "Filing Manager")
     _ask(api, "filer")
@@ -124,9 +161,16 @@ def test_open_requests_per_account_are_limited(api, admin, monkeypatch):
     assert len(_open(api, admin)) == 3
 
 
-def test_ask_is_off_when_email_recovery_is_configured(api, monkeypatch):
+def test_ask_remains_available_when_email_recovery_is_configured(api, admin, monkeypatch):
     monkeypatch.setattr(settings, "STAFF_APP_URL", "https://alty-msa.example.app")
     monkeypatch.setattr(settings, "EMAIL_PROVIDER", "brevo")
     monkeypatch.setattr(settings, "PASSWORD_RESET_VIA", "email")
     assert api.get("/api/v1/auth/security-config").json()["password_reset_mode"] == "email"
-    assert api.post(ASK, json={"identifier": "anyone"}).status_code == 409
+    _make_user("seller1", "Filing Manager")
+    with SessionLocal() as session:
+        session.query(User).filter(User.username == "seller1").one().email = "seller@example.com"
+        session.commit()
+    asked = _ask(api, "seller@example.com")
+    [item] = _open(api, admin)
+    assert _status(api, asked["request_token"]) == "PENDING"
+    assert item["user"]["username"] == "seller1"

@@ -136,7 +136,7 @@ export function ManageSignIn({ view = "signin" }: { view?: "signin" | "forgot" |
           <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="h-4 w-4 accent-[var(--color-ab-accent)]" />
           {t("Stay signed in")}
         </label>
-        <Link to="/manage/forgot-password" className="font-semibold text-ab-accent hover:underline">
+        <Link to="/forgot-password" className="font-semibold text-ab-accent hover:underline">
           {t("Forgot password?")}
         </Link>
       </div>
@@ -164,9 +164,7 @@ export function ManageSignIn({ view = "signin" }: { view?: "signin" | "forgot" |
 
   const heading = view === "forgot" ? t("Forgot your password?") : view === "reset" ? t("Choose a new password") : t("Welcome back!")
   const subheading = view === "forgot"
-    ? (config?.password_reset_enabled
-      ? t("Enter your registered email and we'll send you a link to reset it.")
-      : t("Ask the Administrator to approve a password reset."))
+    ? t("Enter your registered email. The Administrator will review the request.")
     : view === "reset"
       ? t("Pick a password you don't use anywhere else.")
       : t("Sign in to manage Abellar Realty's listings, clients and deals.")

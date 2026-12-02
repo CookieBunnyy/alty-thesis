@@ -11,6 +11,9 @@ import { useApiData, useOpenRecord } from "./useApiData"
 import { t } from "./i18n"
 import { useBranchOptions, useSellerOptions } from "./branches"
 import { PasswordInput } from "@/components/PasswordInput"
+import { PhilippineAddressSelect } from "@/components/PhilippineAddressSelect"
+import { PhilippinePhoneInput } from "@/components/PhilippinePhoneInput"
+import { internationalMobileNumber, isPhilippineMobileNumber } from "@/lib/phone"
 import { FormFilePicker, RecruitmentForms } from "./recruitmentForms"
 import { uploadForms, type ApplicantFormFile } from "./recruitmentFormsApi"
 
@@ -411,11 +414,13 @@ function ApplicantForm({ applicant, summary, onClose, onSaved }: { applicant: Ap
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (!form.full_name.trim()) return setError(t("Enter the applicant's name."))
+    if (form.phone_number.trim() && !isPhilippineMobileNumber(form.phone_number)) return setError(t("Enter a valid Philippine mobile number."))
     setBusy(true)
     setError("")
     try {
       const body = JSON.stringify({
         ...form,
+        phone_number: form.phone_number.trim() ? internationalMobileNumber(form.phone_number) : null,
         branch_id: form.branch_id ? Number(form.branch_id) : null,
         source: form.source || null,
         experience_years: form.experience_years === "" ? null : Number(form.experience_years),
@@ -454,9 +459,9 @@ function ApplicantForm({ applicant, summary, onClose, onSaved }: { applicant: Ap
           </div>
         )}
         <label className="text-sm font-medium sm:col-span-2">{t("Full name *")}<input className={field} value={form.full_name} onChange={set("full_name")} /></label>
-        <label className="text-sm font-medium">{t("Phone")}<input className={field} value={form.phone_number} onChange={set("phone_number")} /></label>
+        <label className="text-sm font-medium">{t("Phone")}<PhilippinePhoneInput value={form.phone_number} onChange={(phone_number) => setForm((current) => ({ ...current, phone_number }))} /></label>
         <label className="text-sm font-medium">{t("Email")}<input type="email" className={field} value={form.email} onChange={set("email")} /></label>
-        <label className="text-sm font-medium sm:col-span-2">{t("Address")}<input className={field} value={form.address} onChange={set("address")} /></label>
+        <div className="text-sm font-medium sm:col-span-2">{t("Address")}<PhilippineAddressSelect value={form.address} onChange={(address) => setForm((current) => ({ ...current, address }))} /></div>
         <label className="text-sm font-medium">{t("Birthday")}<input type="date" className={field} value={form.birthday} onChange={set("birthday")} /></label>
         <label className="text-sm font-medium">{t("Recruiter")}
           <select className={field} value={form.recruiter_agent_id} onChange={set("recruiter_agent_id")}>

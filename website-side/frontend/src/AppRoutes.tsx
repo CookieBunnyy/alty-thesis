@@ -94,7 +94,7 @@ function CurrentPage() {
       <div className="min-h-dvh bg-ab-bg px-4 py-16 text-ab-text">
         <main className="mx-auto w-full max-w-md rounded-3xl border border-ab-border bg-ab-card p-6 shadow-xl sm:p-8">
           <h1 className="text-center text-2xl font-extrabold">Forgot your password?</h1>
-          <p className="mt-2 text-center text-sm text-ab-muted">Reset your buyer account password.</p>
+          <p className="mt-2 text-center text-sm text-ab-muted">Enter your email so the Administrator can review your request.</p>
           <Suspense fallback={<p className="mt-7 text-center text-sm text-ab-muted">Loading…</p>}>
             <div className="mt-7"><ForgotPasswordForm audience="buyer" /></div>
           </Suspense>

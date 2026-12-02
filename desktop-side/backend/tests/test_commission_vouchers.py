@@ -4,7 +4,7 @@ correction, and the link to the commission record."""
 
 import pytest
 
-from app.services.document_review import DEFAULT_VOUCHER_FIELDS
+from app.services.document_review import DEFAULT_VOUCHER_FIELDS, map_fields
 from tests import documents as build
 from tests.test_commissions import _sale
 from tests.test_document_pipeline import upload
@@ -19,6 +19,11 @@ VOUCHER = [
     "Gross Commission: PHP 84,000.00",
     "Released On: October 30, 2026",
 ]
+
+
+def test_default_voucher_schema_maps_gross_commission():
+    pairs = [{"label": "Gross Commission", "value": "PHP 84,000.00"}]
+    assert map_fields(pairs, DEFAULT_VOUCHER_FIELDS)["commission_amount"] == "PHP 84,000.00"
 
 
 @pytest.fixture

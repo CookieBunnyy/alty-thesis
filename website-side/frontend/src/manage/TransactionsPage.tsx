@@ -27,14 +27,21 @@ type Transaction = {
 export function TransactionsPage() {
   const { api, user } = useStaffAuth()
   const { id, open, close } = useOpenRecord()
+  const location = useLocation()
   const [search, setSearch] = useState("")
   const [status, setStatus] = useState("")
   const [type, setType] = useState("")
   // Starts on this month, so the board shows this month's sales, not every record ever.
-  const [period, setPeriod] = useState<Period>(thisMonth)
+  const [period, setPeriod] = useState<Period>(() => {
+    const month = location.search.get("month")
+    return month && /^\d{4}-(0[1-9]|1[0-2])$/.test(month)
+      ? { year: month.slice(0, 4), quarter: "", month: month.slice(5) }
+      : thisMonth
+  })
   const [team, setTeam] = useState("")
-  const location = useLocation()
-  const [view, setView] = useState<"board" | "records" | "pipeline">(location.search.get("tab") === "deals" ? "pipeline" : "board")
+  const [view, setView] = useState<"board" | "records" | "pipeline">(
+    location.search.get("tab") === "deals" ? "pipeline" : location.search.get("tab") === "records" ? "records" : "board",
+  )
   const load = useCallback(() => api<Transaction[]>("/transactions?limit=2000"), [api])
   const { data, error, loading, reload } = useApiData(load, "transactions")
   const rows = useMemo(() => data ?? [], [data])

@@ -31,7 +31,8 @@ DEFAULT_VOUCHER_FIELDS = [
      "aliases": ["Paid through", "Payment method", "Paid via", "Payment mode", "Mode"], "type": "text",
      "required": True},
     {"key": "commission_amount", "label": "Commission amount",
-     "aliases": ["Commission", "Net commission", "Commission due"], "type": "money", "required": True},
+     "aliases": ["Commission", "Net commission", "Commission due", "Gross Commission"],
+     "type": "money", "required": True},
     {"key": "bank_name", "label": "Bank name", "aliases": ["Bank", "Bank / branch"], "type": "text",
      "required": True},
 ]

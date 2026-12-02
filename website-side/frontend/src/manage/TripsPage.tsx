@@ -1,4 +1,4 @@
-// Tripping schedule: site visits with buyers, like the office whiteboard
+// Property viewing schedule: site visits with buyers, like the office whiteboard
 // (date, pick-up, time, subdivision, agent). The board updates live: it checks
 // for changes every few seconds. Agents schedule and update their trips and
 // notify the buyers (in their website account, or by text message).
@@ -10,6 +10,8 @@ import { useStaffAuth } from "./staffContext"
 import { useToast } from "./toastContext"
 import { useApiData } from "./useApiData"
 import { t, locale } from "./i18n"
+import { PhilippinePhoneInput } from "@/components/PhilippinePhoneInput"
+import { internationalMobileNumber, isPhilippineMobileNumber } from "@/lib/phone"
 
 type Buyer = { id?: number; client_id: string | null; name: string; phone: string | null; notified_at?: string | null }
 type Trip = {
@@ -107,12 +109,12 @@ export function TripsPage() {
   return (
     <div className="mx-auto max-w-7xl space-y-5">
       <PageHeader
-        title="Tripping schedule"
-        subtitle="Site visits with buyers: date, pick-up, time, subdivision and agent. The board updates live for everyone. Agents schedule their trips and notify their buyers."
-        actions={<Button variant="primary" onClick={() => setEditing("new")}><Plus className="h-4 w-4" /> {t("Schedule a trip")}</Button>}
+        title="Property Viewing Schedule"
+        subtitle="Property visits with buyers: date, pick-up, time, subdivision and agent. The board updates live for everyone. Agents schedule viewings and notify their buyers."
+        actions={<Button variant="primary" onClick={() => setEditing("new")}><Plus className="h-4 w-4" /> {t("Schedule a property viewing")}</Button>}
       />
       <div className="flex flex-wrap items-center gap-2">
-        <Select label="Show" value={range} onChange={setRange} options={[{ value: "upcoming", label: "Today and upcoming" }, { value: "week", label: "From last week" }, { value: "past", label: "Past trips" }]} />
+        <Select label="Show" value={range} onChange={setRange} options={[{ value: "upcoming", label: "Today and upcoming" }, { value: "week", label: "From last week" }, { value: "past", label: "Past property viewings" }]} />
         {company && agents.length > 1 && <Select label="Agent" value={agent} onChange={setAgent} options={[{ value: "", label: "All agents" }, ...agents.map(([id, name]) => ({ value: id, label: name }))]} />}
         <span className="ml-auto flex items-center gap-1.5 text-xs text-ab-muted" role="status">
           <span className={`h-2 w-2 rounded-full ${live ? "animate-pulse bg-ab-success" : "bg-ab-danger"}`} aria-hidden />
@@ -122,11 +124,11 @@ export function TripsPage() {
       <LoadState loading={loading && !data} error={error} onRetry={reload} />
       {data && trips.length === 0 && (
         <div className="rounded-2xl border border-dashed border-ab-border px-4 py-14 text-center text-sm text-ab-muted">
-          {t(range === "past" ? "No past trips." : "No trips scheduled.")} <button type="button" onClick={() => setEditing("new")} className="font-semibold text-ab-accent hover:underline">{t("Schedule a trip")}</button>
+          {t(range === "past" ? "No past property viewings." : "No property viewings scheduled.")} <button type="button" onClick={() => setEditing("new")} className="font-semibold text-ab-accent hover:underline">{t("Schedule a property viewing")}</button>
         </div>
       )}
       {trips.length > 0 && (
-        <ul className="space-y-3 md:hidden" aria-label={t("Tripping schedule")}>
+        <ul className="space-y-3 md:hidden" aria-label={t("Property Viewing Schedule")}>
           {trips.map((trip) => (
             <li key={trip.id} className={`rounded-2xl border bg-ab-card p-4 ${trip.trip_date === today() ? "border-ab-accent" : "border-ab-border"} ${trip.status === "CANCELLED" ? "opacity-60" : ""}`}>
               <div className="flex items-start justify-between gap-2">
@@ -147,8 +149,8 @@ export function TripsPage() {
                   className={`inline-flex min-h-9 items-center gap-1 rounded-lg px-3 text-xs font-semibold disabled:opacity-40 ${trip.needs_notice && trip.buyers.length ? "bg-ab-accent text-ab-ink" : "border border-ab-border"}`}>
                   <BellRing className="h-3.5 w-3.5" /> {t(trip.needs_notice ? "Notify" : "Notify again")}
                 </button>
-                <button type="button" onClick={() => setEditing(trip)} aria-label={t("Edit trip")} className="rounded-lg p-2 text-ab-muted hover:bg-ab-hover"><Pencil className="h-4 w-4" /></button>
-                <button type="button" onClick={() => setDeleting(trip)} aria-label={t("Delete trip")} className="rounded-lg p-2 text-ab-danger hover:bg-ab-hover"><Trash2 className="h-4 w-4" /></button>
+                <button type="button" onClick={() => setEditing(trip)} aria-label={t("Edit property viewing")} className="rounded-lg p-2 text-ab-muted hover:bg-ab-hover"><Pencil className="h-4 w-4" /></button>
+                <button type="button" onClick={() => setDeleting(trip)} aria-label={t("Delete property viewing")} className="rounded-lg p-2 text-ab-danger hover:bg-ab-hover"><Trash2 className="h-4 w-4" /></button>
               </div>
             </li>
           ))}
@@ -157,7 +159,7 @@ export function TripsPage() {
       {trips.length > 0 && (
         <div className="hidden overflow-x-auto rounded-2xl border-2 border-ab-text/80 bg-ab-card md:block">
           <table className="w-full min-w-[860px] border-collapse text-sm">
-            <caption className="sr-only">{t("Tripping schedule")}</caption>
+            <caption className="sr-only">{t("Property Viewing Schedule")}</caption>
             <thead>
               <tr className="border-b-2 border-ab-text/80 text-left">
                 {["Date", "Pick-up", "Time", "Subdivision", "Agent", "Buyers", "Status", ""].map((label) => (
@@ -196,8 +198,8 @@ export function TripsPage() {
                           className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold disabled:opacity-40 ${trip.needs_notice && trip.buyers.length ? "bg-ab-accent text-ab-ink" : "border border-ab-border hover:bg-ab-hover"}`}>
                           <BellRing className="h-3.5 w-3.5" /> {t(trip.needs_notice ? "Notify" : "Notify again")}
                         </button>
-                        <button type="button" onClick={() => setEditing(trip)} aria-label={t("Edit trip")} className="rounded-lg p-1.5 text-ab-muted hover:bg-ab-hover"><Pencil className="h-4 w-4" /></button>
-                        <button type="button" onClick={() => setDeleting(trip)} aria-label={t("Delete trip")} className="rounded-lg p-1.5 text-ab-danger hover:bg-ab-hover"><Trash2 className="h-4 w-4" /></button>
+                        <button type="button" onClick={() => setEditing(trip)} aria-label={t("Edit property viewing")} className="rounded-lg p-1.5 text-ab-muted hover:bg-ab-hover"><Pencil className="h-4 w-4" /></button>
+                        <button type="button" onClick={() => setDeleting(trip)} aria-label={t("Delete property viewing")} className="rounded-lg p-1.5 text-ab-danger hover:bg-ab-hover"><Trash2 className="h-4 w-4" /></button>
                       </span>
                     </td>
                   </tr>
@@ -209,7 +211,7 @@ export function TripsPage() {
       )}
       {editing && <TripForm trip={editing === "new" ? null : editing} company={company} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); void reload() }} />}
       {notifying && <NotifyResult {...notifying} onClose={() => setNotifying(null)} />}
-      {deleting && <Confirm title="Delete trip?" message={t("Delete the trip to {place} on {date}? Buyers aren't told automatically.", { place: deleting.subdivision, date: date(deleting.trip_date) })} confirmLabel="Delete" onConfirm={() => void remove()} onCancel={() => setDeleting(null)} />}
+      {deleting && <Confirm title="Delete property viewing?" message={t("Delete the property viewing at {place} on {date}? Buyers aren't told automatically.", { place: deleting.subdivision, date: date(deleting.trip_date) })} confirmLabel="Delete" onConfirm={() => void remove()} onCancel={() => setDeleting(null)} />}
     </div>
   )
 }
@@ -254,12 +256,13 @@ function TripForm({ trip, company, onClose, onSaved }: { trip: Trip | null; comp
     if (!form.subdivision.trim()) return setError(t("Enter the subdivision / project."))
     if (!form.pickup_point.trim()) return setError(t("Enter the pick-up point."))
     if (company && !form.agent_id) return setError(t("Choose the agent."))
+    if (buyers.some((buyer) => buyer.phone && !isPhilippineMobileNumber(buyer.phone))) return setError(t("A buyer has an invalid Philippine mobile number."))
     setBusy(true)
     try {
       const body = { ...form, subdivision: form.subdivision.trim(), pickup_point: form.pickup_point.trim(), notes: form.notes.trim() || null,
         agent_id: form.agent_id || null, buyers: buyers.map((b) => (b.client_id ? { client_id: b.client_id } : { name: b.name, phone: b.phone })) }
       await api(trip ? `/trips/${trip.id}` : "/trips", { method: trip ? "PUT" : "POST", body: JSON.stringify(body) })
-      toast(t(trip ? "Trip updated. Notify the buyers about the change." : "Trip scheduled. Notify the buyers when ready."))
+      toast(t(trip ? "Viewing updated. Notify the buyers about the change." : "Viewing scheduled. Notify the buyers when ready."))
       onSaved()
     } catch (saveError) {
       setError(t((saveError as Error).message))
@@ -268,11 +271,11 @@ function TripForm({ trip, company, onClose, onSaved }: { trip: Trip | null; comp
   }
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={t(trip ? "Edit trip" : "Schedule a trip")}>
+    <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={t(trip ? "Edit property viewing" : "Schedule a property viewing")}>
       <button type="button" aria-label={t("Cancel")} className="absolute inset-0 bg-black/55" onClick={onClose} />
       <form onSubmit={submit} noValidate className="ab-pop relative flex max-h-[94dvh] w-full max-w-2xl flex-col rounded-t-2xl border border-ab-border bg-ab-card shadow-2xl sm:rounded-2xl">
         <header className="flex items-center justify-between border-b border-ab-border px-5 py-4">
-          <h2 className="text-lg font-bold">{t(trip ? "Edit trip" : "Schedule a trip")}</h2>
+          <h2 className="text-lg font-bold">{t(trip ? "Edit property viewing" : "Schedule a property viewing")}</h2>
           <button type="button" onClick={onClose} aria-label={t("Close")} className="rounded-lg p-2 text-ab-muted hover:bg-ab-hover"><X className="h-4 w-4" /></button>
         </header>
         <div className="grid flex-1 gap-3 overflow-y-auto p-5 sm:grid-cols-2">
@@ -323,8 +326,14 @@ function TripForm({ trip, company, onClose, onSaved }: { trip: Trip | null; comp
             )}
             <div className="grid grid-cols-[1fr_1fr_auto] gap-2">
               <input aria-label={t("Buyer's name")} className={field} value={manual.name} onChange={(e) => setManual((m) => ({ ...m, name: e.target.value }))} placeholder={t("Or type a name")} />
-              <input aria-label={t("Mobile number")} className={field} inputMode="tel" value={manual.phone} onChange={(e) => setManual((m) => ({ ...m, phone: e.target.value }))} placeholder="0917 123 4567" />
-              <Button onClick={() => { if (manual.name.trim()) { add({ client_id: null, name: manual.name.trim(), phone: manual.phone.trim() || null }); setManual({ name: "", phone: "" }) } }}><UserPlus className="h-4 w-4" /> {t("Add")}</Button>
+              <div aria-label={t("Mobile number")}><PhilippinePhoneInput value={manual.phone} onChange={(phone) => setManual((m) => ({ ...m, phone }))} /></div>
+              <Button onClick={() => {
+                if (!manual.name.trim()) return
+                if (manual.phone.trim() && !isPhilippineMobileNumber(manual.phone)) return setError(t("Enter a valid Philippine mobile number."))
+                add({ client_id: null, name: manual.name.trim(), phone: manual.phone.trim() ? internationalMobileNumber(manual.phone) : null })
+                setManual({ name: "", phone: "" })
+                setError("")
+              }}><UserPlus className="h-4 w-4" /> {t("Add")}</Button>
             </div>
           </fieldset>
           <label className="block text-sm font-medium sm:col-span-2">{t("Notes")}<textarea className={`${field} min-h-16`} value={form.notes} onChange={(e) => set("notes", e.target.value)} placeholder={t("e.g. Bring 2 valid IDs; van plate ABC 1234")} /></label>

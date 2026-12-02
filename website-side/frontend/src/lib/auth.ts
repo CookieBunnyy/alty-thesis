@@ -8,6 +8,14 @@ import type { ClientProfile } from "@/types"
 export const TOKEN_KEY = "alty-client-token"
 export const CLIENT_URL = `${API_URL}/api/v1/client`
 
+const GET_CACHE_TTL_MS = 20_000
+const GET_CACHE_MAX_ENTRIES = 100
+const getCache = new Map<string, { expiresAt: number; json: string }>()
+
+export function clearRequestCache() {
+  getCache.clear()
+}
+
 export class ApiError extends Error {
   status: number
   /** The response's ``detail`` (e.g. {message, existing_document} for a duplicate upload). */
@@ -29,6 +37,17 @@ const detailText = (payload: unknown, fallback: string) => {
 }
 
 export async function requestJson<T>(url: string, init: RequestInit = {}, token?: string | null): Promise<T> {
+  const method = (init.method ?? "GET").toUpperCase()
+  const authorization = new Headers(init.headers).get("Authorization") ?? (token ? `Bearer ${token}` : "")
+  const cacheKey = `${authorization}\u0000${url}`
+  if (method === "GET") {
+    const cached = getCache.get(cacheKey)
+    if (cached && cached.expiresAt > Date.now()) return JSON.parse(cached.json) as T
+    if (cached) getCache.delete(cacheKey)
+  } else {
+    clearRequestCache()
+  }
+
   let response: Response
   try {
     response = await fetch(url, {
@@ -47,6 +66,17 @@ export async function requestJson<T>(url: string, init: RequestInit = {}, token?
   const payload = await response.json().catch(() => ({}))
   if (!response.ok)
     throw new ApiError(detailText(payload, "Something went wrong. Please try again."), response.status, (payload as { detail?: unknown })?.detail)
+  const cacheControl = response.headers.get("Cache-Control")?.toLowerCase() ?? ""
+  if (method === "GET" && !cacheControl.includes("no-store")) {
+    const json = JSON.stringify(payload)
+    if (json !== undefined) {
+      if (!getCache.has(cacheKey) && getCache.size >= GET_CACHE_MAX_ENTRIES) {
+        const oldest = getCache.keys().next().value
+        if (oldest) getCache.delete(oldest)
+      }
+      getCache.set(cacheKey, { json, expiresAt: Date.now() + GET_CACHE_TTL_MS })
+    }
+  }
   return payload as T
 }
 

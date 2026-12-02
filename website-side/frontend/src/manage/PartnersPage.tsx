@@ -2,6 +2,9 @@ import { useCallback, useMemo, useState, type FormEvent } from "react"
 import { Building2, ExternalLink, LoaderCircle, Mail, Pencil, Phone, Plus, RefreshCw, Trash2, X } from "lucide-react"
 import { Link } from "@/components/Link"
 import { categoryLabel } from "@/lib/categories"
+import { PhilippineAddressSelect } from "@/components/PhilippineAddressSelect"
+import { PhilippinePhoneInput } from "@/components/PhilippinePhoneInput"
+import { internationalMobileNumber, isPhilippineMobileNumber } from "@/lib/phone"
 import { contains, date, dateTime, isManagement, peso, pesoShort, text } from "./format"
 import { Badge, Button, Confirm, DataTable, Drawer, Facts, LoadState, PageHeader, SearchBox, Section, Select, Tiles, type Column } from "./ui"
 import { useStaffAuth } from "./staffContext"
@@ -289,10 +292,12 @@ function PartnerForm({ partner, onClose, onSaved }: { partner: Partner | null; o
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (!form.name.trim()) return setError(t("Enter the partner's name."))
+    if (form.phone_number.trim() && !isPhilippineMobileNumber(form.phone_number)) return setError(t("Enter a valid Philippine mobile number."))
     setBusy(true)
     setError("")
     try {
       const body = JSON.stringify({ ...form, partner_type: form.partner_type || null,
+        phone_number: form.phone_number.trim() ? internationalMobileNumber(form.phone_number) : null,
         accreditation_valid_from: form.accreditation_valid_from || null, accreditation_valid_until: form.accreditation_valid_until || null,
         accreditation_projects: form.accreditation_scope === "SPECIFIC_PROJECTS" ? form.accreditation_projects.split(/[\n,]/).map((x) => x.trim()).filter(Boolean) : [],
         accreditation_region: form.accreditation_scope === "REGIONAL" ? form.accreditation_region.trim() || null : null })
@@ -326,10 +331,10 @@ function PartnerForm({ partner, onClose, onSaved }: { partner: Partner | null; o
             <select className={field} value={form.status} onChange={set("status")}><option value="ACTIVE">{t("Active")}</option><option value="INACTIVE">{t("Inactive")}</option></select>
           </label>
           <label className="text-sm font-medium">{t("Contact person")}<input className={field} value={form.contact_person} onChange={set("contact_person")} /></label>
-          <label className="text-sm font-medium">{t("Phone")}<input className={field} value={form.phone_number} onChange={set("phone_number")} /></label>
+          <label className="text-sm font-medium">{t("Phone")}<PhilippinePhoneInput value={form.phone_number} onChange={(phone_number) => setForm((current) => ({ ...current, phone_number }))} /></label>
           <label className="text-sm font-medium">{t("Email")}<input className={field} type="email" value={form.email} onChange={set("email")} /></label>
           <label className="text-sm font-medium">{t("Website")}<input className={field} value={form.website} onChange={set("website")} placeholder="https://" /></label>
-          <label className="text-sm font-medium sm:col-span-2">{t("Address")}<input className={field} value={form.address} onChange={set("address")} /></label>
+          <div className="text-sm font-medium sm:col-span-2">{t("Address")}<PhilippineAddressSelect value={form.address} onChange={(address) => setForm((current) => ({ ...current, address }))} /></div>
           <label className="text-sm font-medium sm:col-span-2">{t("Notes")}<textarea className={`${field} min-h-20`} value={form.notes} onChange={set("notes")} /></label>
           {form.partner_type === "DEVELOPER" && (
             <fieldset className="grid gap-3 rounded-xl border border-ab-border p-3 sm:col-span-2 sm:grid-cols-2">

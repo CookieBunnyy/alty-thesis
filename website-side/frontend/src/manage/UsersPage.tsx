@@ -12,6 +12,8 @@ import { PhotoControls, StaffAvatar } from "./avatars"
 import { PasswordRequestsPanel } from "./passwordRequests"
 import { useBranchOptions } from "./branches"
 import { PasswordInput } from "@/components/PasswordInput"
+import { PhilippinePhoneInput } from "@/components/PhilippinePhoneInput"
+import { internationalMobileNumber, isPhilippineMobileNumber } from "@/lib/phone"
 
 type StaffUser = { id: number; username: string; full_name: string; role: string; is_active: boolean; last_login_at: string | null; created_at: string; agent_id: string | null; agent_name: string | null; photo_version: number | null; email: string | null }
 type AgentOption = { agent_id: string; full_name: string; status: string }
@@ -19,7 +21,7 @@ type Role = { name: string; description?: string | null; permissions?: string[] 
 
 const PAGE_NAMES: Record<string, string> = {
   dashboard: "Dashboard", properties: "Properties", partners: "Partners", clients: "Buyers & Owners", transactions: "Transactions",
-  documents: "Documents", bulletin: "Announcements & memos", trips: "Tripping schedule", agents: "Sellers", workforce: "Workforce", analytics: "Analytics",
+  documents: "Documents", bulletin: "Announcements & memos", trips: "Property Viewing Schedule", agents: "Sellers", workforce: "Workforce", analytics: "Analytics",
   forecasting: "Business Outlook", dss: "Recommendations", users: "Users", audit: "Audit Logs", settings: "Settings",
   branches: "Teams / Clusters", recruitment: "Recruitment", reports: "Reports", commissions: "Commissions",
   "my-work": "My Work", "my-listings": "My listings", "my-deals": "My deals", "my-commissions": "My commissions",
@@ -165,6 +167,7 @@ function UserForm({ user, roles, agents, takenAgents, onClose, onSaved, onPhotoC
     if (!form.full_name.trim()) return setError(t("Enter the full name."))
     const email = form.email.trim()
     if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return setError(t("Enter a valid email address."))
+    if (newSellerRecord && form.phone_number.trim() && !isPhilippineMobileNumber(form.phone_number)) return setError(t("Enter a valid Philippine mobile number."))
     if (!user) {
       if (form.username.trim().length < 3) return setError(t("Username must be at least 3 characters."))
       if (form.password.length < 8) return setError(t("Password must be at least 8 characters."))
@@ -174,7 +177,7 @@ function UserForm({ user, roles, agents, takenAgents, onClose, onSaved, onPhotoC
     try {
       const saved = user
         ? await api<StaffUser>(`/users/${user.id}`, { method: "PUT", body: JSON.stringify({ full_name: form.full_name.trim(), role: form.role, is_active: form.is_active, agent_id: form.agent_id || null, ...(email || user.email ? { email: email || null } : {}) }) })
-        : await api<StaffUser>("/users", { method: "POST", body: JSON.stringify({ username: form.username.trim(), full_name: form.full_name.trim(), role: form.role, is_active: form.is_active, password: form.password, agent_id: form.agent_id || null, email: email || null, ...(newSellerRecord ? { phone_number: form.phone_number.trim() || null, branch_id: form.branch_id ? Number(form.branch_id) : null } : {}) }) })
+        : await api<StaffUser>("/users", { method: "POST", body: JSON.stringify({ username: form.username.trim(), full_name: form.full_name.trim(), role: form.role, is_active: form.is_active, password: form.password, agent_id: form.agent_id || null, email: email || null, ...(newSellerRecord ? { phone_number: form.phone_number.trim() ? internationalMobileNumber(form.phone_number) : null, branch_id: form.branch_id ? Number(form.branch_id) : null } : {}) }) })
       onSaved(saved, Boolean(user && user.id === me?.id && (user.role !== saved.role || !saved.is_active)))
     } catch (saveError) {
       setError((saveError as Error).message)
@@ -238,7 +241,7 @@ function UserForm({ user, roles, agents, takenAgents, onClose, onSaved, onPhotoC
           {newSellerRecord && (
             <div className="grid gap-3 rounded-xl border border-ab-accent/40 bg-ab-accent-soft p-3 sm:grid-cols-2">
               <p className="text-xs text-ab-muted sm:col-span-2">{t("A seller record is created for {name} with this account. Complete it later on the Sellers page.", { name: form.full_name.trim() || t("this seller") })}</p>
-              <label className="block text-sm font-medium">{t("Mobile number")}<input className={field} inputMode="tel" value={form.phone_number} placeholder="0917 123 4567" onChange={(e) => set("phone_number", e.target.value)} /></label>
+              <label className="block text-sm font-medium">{t("Mobile number")}<PhilippinePhoneInput value={form.phone_number} onChange={(phone_number) => set("phone_number", phone_number)} /></label>
               <label className="block text-sm font-medium">{t("Team / Cluster")}
                 <select className={field} value={form.branch_id} onChange={(e) => set("branch_id", e.target.value)}>
                   <option value="">{t("Not set")}</option>

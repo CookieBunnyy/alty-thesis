@@ -30,6 +30,10 @@ type Summary = {
   kinds: string[]; statuses: string[]; approval_statuses: string[]; bases: string[]
   release_methods: string[]; default_rate_percent: number
 }
+type VoucherDocument = {
+  id: number; document_id: string; document_name: string; status: string
+  created_at: string; processing_stage: string | null; processing_error: string | null
+}
 type Structure = {
   id: number; name: string; kind: string; partner_id: number | null; partner_name: string | null; listing_id: number | null; basis: string
   rate_percent: number | null; fixed_amount: number | null; months_of_rent: number | null; seller_share_percent: number | null
@@ -55,6 +59,8 @@ export function CommissionsPage() {
   const [creating, setCreating] = useState(false)
   const load = useCallback(() => Promise.all([api<Record_[]>("/commissions"), api<Summary>("/commissions/summary"), api<Structure[]>("/commissions/structures")]), [api])
   const { data, error, loading, reload } = useApiData(load, "commissions")
+  const loadVouchers = useCallback(() => api<VoucherDocument[]>("/documents?document_type=COMMISSION_VOUCHER&limit=1000"), [api])
+  const vouchers = useApiData(loadVouchers, "commission-voucher-documents")
   const [records, summary, structures] = data ?? [null, null, null]
   const rows = useMemo(() => records ?? [], [records])
   const shown = rows.filter((r) => (!kind || r.kind === kind) && inPeriod(r.transaction_date ?? r.record_date, period) &&
@@ -89,6 +95,23 @@ export function CommissionsPage() {
       <LoadState loading={loading && !data} error={error} onRetry={reload} />
       {summary && view === "records" && (
         <>
+          <Section title="Uploaded commission vouchers" action={<Link to="/manage/documents" className="text-sm font-semibold text-ab-accent hover:underline">{t("Open Document Repository")}</Link>}>
+            <LoadState loading={vouchers.loading && !vouchers.data} error={vouchers.error} onRetry={vouchers.reload} />
+            {vouchers.data && (vouchers.data.length ? (
+              <ul className="max-h-64 divide-y divide-ab-border overflow-y-auto">
+                {vouchers.data.map((doc) => (
+                  <li key={doc.document_id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                    <span className="min-w-0">
+                      <Link to={`/manage/documents?id=${encodeURIComponent(doc.document_id)}`} className="block truncate font-semibold text-ab-accent hover:underline">{doc.document_name}</Link>
+                      <span className="text-xs text-ab-faint">{date(doc.created_at)} · {statusLabel(doc.status)}{doc.processing_error ? ` · ${doc.processing_error}` : ""}</span>
+                    </span>
+                    <Link to={`/manage/documents?id=${encodeURIComponent(doc.document_id)}`} className="shrink-0 text-xs font-semibold text-ab-accent hover:underline">{t("Review and link")}</Link>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="text-sm text-ab-muted">{t("No commission vouchers have been uploaded yet.")}</p>)}
+            <p className="mt-2 text-xs text-ab-faint">{t("Voucher scans are kept for review. Verify the extracted details and link the correct commission in the Document Repository; scans never create financial records by themselves.")}</p>
+          </Section>
           <Tiles items={[
             { label: "Waiting for approval", value: summary.pending_approval.count, detail: pesoShort(summary.pending_approval.amount), onClick: () => setState(state === "PENDING" ? "" : "PENDING"), active: state === "PENDING" },
             { label: "Approved, not yet released", value: summary.approved_unreleased.count, detail: pesoShort(summary.approved_unreleased.amount), onClick: () => setState(state === "UNRELEASED" ? "" : "UNRELEASED"), active: state === "UNRELEASED" },

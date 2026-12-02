@@ -1,7 +1,7 @@
-"""Staff "forgot password" without email: the Administrator approves it.
+"""Buyer or staff "forgot password": the Administrator approves the request.
 
-1. On the sign-in page the staff member enters their username (or registered
-   email). The browser receives a random secret (kept only in that browser;
+1. The account holder enters their registered email. The browser receives a
+   random secret (kept only in that browser;
    the server stores its SHA-256) and a 6-digit check code derived from it.
 2. Administrators see the request in their notifications and on the Users
    page. Before approving they confirm with the person (in person or by
@@ -12,7 +12,7 @@
    usual /auth/password-reset/confirm step (atomic, single use, ends every
    session of the account).
 
-The public answers never say whether an account exists: an unknown name
+The public answers never say whether an account exists: an unknown email
 gets a secret and a code too, and its status simply stays pending.
 """
 
@@ -64,9 +64,15 @@ def _approved_window() -> timedelta:
 
 
 def _eligible(db: Session, identifier: str) -> User | None:
-    user = db.execute(
+    matches = db.execute(
         select(User).where(or_(func.lower(User.username) == identifier, func.lower(User.email) == identifier))
-    ).scalars().first()
+    ).scalars().all()
+    user = next((candidate for candidate in matches if canonical_role(candidate.role) != CLIENT), None)
+    if user is None:
+        user = next((candidate for candidate in matches if canonical_role(candidate.role) == CLIENT), None)
+    if user is None:
+        client_ids = select(Client.client_id).where(func.lower(Client.email) == identifier)
+        user = db.execute(select(User).where(User.client_id.in_(client_ids))).scalars().first()
     if user is None or not user.is_active:
         return None
     if canonical_role(user.role) == CLIENT and (user.client_id is None or db.get(Client, user.client_id) is None):

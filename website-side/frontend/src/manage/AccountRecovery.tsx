@@ -32,8 +32,7 @@ const BackToSignIn = ({ audience }: { audience: RecoveryAudience }) => (
   </p>
 )
 
-/** "Forgot password?": a reset link to the account's registered email. The
- *  answer is the same whether or not the address belongs to an account. */
+/** Submit an email-based reset request for Administrator review. */
 export function ForgotPasswordForm({ audience = "staff" }: { audience?: RecoveryAudience }) {
   const config = useSecurityConfig()
   const [email, setEmail] = useState("")
@@ -78,7 +77,7 @@ export function ForgotPasswordForm({ audience = "staff" }: { audience?: Recovery
     }
   }
 
-  if (config && !config.password_reset_enabled && config.password_reset_mode === "admin") {
+  if (!config || config.password_reset_enabled || config.password_reset_mode === "admin") {
     return <AdminApprovalRequest audience={audience} />
   }
   if (config && !config.password_reset_enabled) {
@@ -271,9 +270,8 @@ function writeStored(value: StoredRequest | null, audience: RecoveryAudience) {
   }
 }
 
-/** "Forgot password?" while email isn't set up: the request goes to the
- *  Administrator. This browser keeps the request's secret, so only it can
- *  choose the new password once the request is approved. */
+/** The request goes to the Administrator without revealing whether the
+ *  email belongs to an account; only this browser receives the reset secret. */
 function AdminApprovalRequest({ audience }: { audience: RecoveryAudience }) {
   const config = useSecurityConfig()
   const [request, setRequest] = useState<StoredRequest | null>(() => readStored(audience))
@@ -294,7 +292,7 @@ function AdminApprovalRequest({ audience }: { audience: RecoveryAudience }) {
   const send = async (event: FormEvent) => {
     event.preventDefault()
     setError("")
-    if (!identifier.trim()) return setError(t("Enter your username or registered email."))
+    if (!EMAIL.test(identifier.trim())) return setError(t("Enter a valid email address."))
     if (needsCheck && !captcha) return setError(t("Complete the security check first."))
     setBusy(true)
     const reply = await authRequest<{ request_token: string; code: string; expires_at: string | null }>("/password-reset/ask", {
@@ -329,8 +327,8 @@ function AdminApprovalRequest({ audience }: { audience: RecoveryAudience }) {
   return (
     <form onSubmit={send} noValidate>
       <Alert tone="info">{t("Your request goes to the Administrator. Once they approve it, you can choose a new password on this device.")}</Alert>
-      <label className="mt-4 block text-sm font-medium" htmlFor="reset-identifier">{t("Username or registered email")}</label>
-      <input id="reset-identifier" autoComplete="username" value={identifier} onChange={(e) => setIdentifier(e.target.value)}
+      <label className="mt-4 block text-sm font-medium" htmlFor="reset-identifier">{t("Registered email")}</label>
+      <input id="reset-identifier" type="email" inputMode="email" autoComplete="email" value={identifier} onChange={(e) => setIdentifier(e.target.value)}
         className={field} autoFocus maxLength={254} />
       <label className="mt-4 block text-sm font-medium" htmlFor="reset-note">{t("Message to the Administrator (optional)")}</label>
       <textarea id="reset-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} maxLength={300}

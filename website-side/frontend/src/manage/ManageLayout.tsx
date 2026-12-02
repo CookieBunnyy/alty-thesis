@@ -44,7 +44,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
     group: "Office board",
     items: [
       { key: "bulletin", label: "Announcements & memos", icon: Megaphone, path: "/manage/bulletin", hint: "Monthly meetings, updates, project flyers, targets and incentives" },
-      { key: "trips", label: "Tripping schedule", icon: CalendarClock, path: "/manage/trips", hint: "Site visits with buyers: date, pick-up, time, subdivision and agent" },
+      { key: "trips", label: "Property Viewing Schedule", icon: CalendarClock, path: "/manage/trips", hint: "Property viewings with buyers: date, pick-up, time, subdivision and agent" },
     ],
   },
   {
@@ -104,7 +104,7 @@ function BottomNav({ pathname, can, me }: { pathname: string; can: (key: string)
 }
 
 // Short names that fit under an icon on a phone.
-const SHORT: Record<string, string> = { documents: "Documents", clients: "Clients", transactions: "Transactions", trips: "Trips" }
+const SHORT: Record<string, string> = { documents: "Documents", clients: "Clients", transactions: "Transactions", trips: "Viewings" }
 
 export function ManageLayout({ title, children }: { title: string; children: ReactNode }) {
   const { user, can } = useStaffAuth()

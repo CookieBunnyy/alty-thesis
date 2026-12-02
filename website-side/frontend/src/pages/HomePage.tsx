@@ -168,6 +168,7 @@ const WHY = [
 export function HomePage() {
   const [data, setData] = useState<HomeData | null>(null)
   const [error, setError] = useState("")
+  const [loading, setLoading] = useState(true)
   const [routePlays, setRoutePlays] = useState(0) // the route card replays each time it is reached
   const viewer = usePropertyViewer()
   const { client } = useAuth()
@@ -175,8 +176,8 @@ export function HomePage() {
 
   useEffect(() => {
     requestJson<HomeData>(`${API_URL}/api/v1/public/home`)
-      .then(setData)
-      .catch((loadError: Error) => setError(loadError.message))
+      .then((home) => { setData(home); setLoading(false) })
+      .catch((loadError: Error) => { setError(loadError.message); setLoading(false) })
   }, [])
 
   const scrollReviews = (direction: 1 | -1) => {
@@ -191,7 +192,7 @@ export function HomePage() {
     <div className="min-h-dvh overflow-x-clip bg-ab-bg text-ab-text">
       {/* ---------------- HERO ---------------- */}
       <SiteHeader />
-      <HomeHero data={data} />
+      <HomeHero data={data} loading={loading} />
 
       {data?.partners && data.partners.length > 0 && (
         <section id="partners" className="mx-auto max-w-7xl scroll-mt-24 px-4 pb-10" aria-label="Developers and partners">

@@ -1,6 +1,9 @@
 import { useCallback, useMemo, useState, type FormEvent } from "react"
 import { Building, LoaderCircle, Pencil, Plus, Trash2, X } from "lucide-react"
 import { Link } from "@/components/Link"
+import { PhilippineAddressSelect } from "@/components/PhilippineAddressSelect"
+import { PhilippinePhoneInput } from "@/components/PhilippinePhoneInput"
+import { internationalMobileNumber, isPhilippineMobileNumber } from "@/lib/phone"
 import { StackedBarChart, TableToggle } from "./charts"
 import { contains, dateTime, peso, pesoShort, text } from "./format"
 import { Badge, Button, Confirm, DataTable, Drawer, Facts, LoadState, PageHeader, SearchBox, Section, Tiles, type Column } from "./ui"
@@ -218,10 +221,11 @@ function BranchForm({ branch, onClose, onSaved }: { branch: Branch | null; onClo
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (!form.name.trim()) return setError(t("Enter the team name."))
+    if (form.contact_number.trim() && !isPhilippineMobileNumber(form.contact_number)) return setError(t("Enter a valid Philippine mobile number."))
     setBusy(true)
     setError("")
     try {
-      const body = JSON.stringify(form)
+      const body = JSON.stringify({ ...form, contact_number: form.contact_number.trim() ? internationalMobileNumber(form.contact_number) : null })
       const saved = branch
         ? await api<Branch>(`/branches/${branch.id}`, { method: "PUT", body })
         : await api<Branch>("/branches", { method: "POST", body })
@@ -243,8 +247,8 @@ function BranchForm({ branch, onClose, onSaved }: { branch: Branch | null; onClo
         <div className="grid gap-3 overflow-y-auto p-5 sm:grid-cols-2">
           <label className="text-sm font-medium">{t("Name *")}<input className={field} value={form.name} onChange={set("name")} placeholder={t("e.g. San Pablo")} /></label>
           <label className="text-sm font-medium">{t("Code")}<input className={field} value={form.code} onChange={set("code")} placeholder="CAV" /></label>
-          <label className="text-sm font-medium sm:col-span-2">{t("Address")}<input className={field} value={form.address} onChange={set("address")} /></label>
-          <label className="text-sm font-medium">{t("Contact number")}<input className={field} value={form.contact_number} onChange={set("contact_number")} /></label>
+          <div className="text-sm font-medium sm:col-span-2">{t("Address")}<PhilippineAddressSelect value={form.address} onChange={(address) => setForm((current) => ({ ...current, address }))} /></div>
+          <label className="text-sm font-medium">{t("Contact number")}<PhilippinePhoneInput value={form.contact_number} onChange={(contact_number) => setForm((current) => ({ ...current, contact_number }))} /></label>
           <label className="text-sm font-medium">{t("Email")}<input className={field} type="email" value={form.email} onChange={set("email")} /></label>
           <label className="text-sm font-medium sm:col-span-2">{t("Notes")}<textarea className={`${field} min-h-20`} value={form.notes} onChange={set("notes")} /></label>
           <label className="flex items-center gap-2 text-sm font-medium sm:col-span-2">
