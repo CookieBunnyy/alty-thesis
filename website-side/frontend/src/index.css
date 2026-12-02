@@ -626,6 +626,9 @@
   overflow: auto;
   overscroll-behavior: contain;
 }
+.ab-table-scroll > table {
+  width: max-content;
+}
 .ab-table-scroll thead th {
   position: sticky;
   top: 0;

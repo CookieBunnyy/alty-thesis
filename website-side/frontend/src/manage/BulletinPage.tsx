@@ -190,19 +190,21 @@ function IncentiveMemo({ post }: { post: Post }) {
         </p>
       )}
       {leaders && leaders.length > 0 && (
-        <table className="w-full text-left text-xs">
-          <caption className="mb-1 text-left text-[11px] font-bold uppercase tracking-wide text-ab-faint">{t("Leading sellers this period")}</caption>
-          <thead><tr className="text-ab-faint"><th className="py-1">{t("Seller")}</th><th className="text-right">{t("Sales")}</th><th className="text-right">{post.reward_amount ? t("Incentive") : t("Tier reached")}</th></tr></thead>
-          <tbody>
-            {leaders.map((row) => (
-              <tr key={row.agent_id} className="border-t border-ab-border">
-                <td className="py-1 font-semibold">{row.name}</td>
-                <td className="text-right">{pesoShort(row.sales)}</td>
-                <td className="text-right">{post.reward_amount ? peso(row.reward_total ?? 0) : row.reached ?? "—"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="overflow-x-auto">
+          <table className="w-max text-left text-xs">
+            <caption className="mb-1 text-left text-[11px] font-bold uppercase tracking-wide text-ab-faint">{t("Leading sellers this period")}</caption>
+            <thead><tr className="text-ab-faint"><th className="py-1">{t("Seller")}</th><th className="text-right">{t("Sales")}</th><th className="text-right">{post.reward_amount ? t("Incentive") : t("Tier reached")}</th></tr></thead>
+            <tbody>
+              {leaders.map((row) => (
+                <tr key={row.agent_id} className="border-t border-ab-border">
+                  <td className="py-1 font-semibold">{row.name}</td>
+                  <td className="text-right">{pesoShort(row.sales)}</td>
+                  <td className="text-right">{post.reward_amount ? peso(row.reward_total ?? 0) : row.reached ?? "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   )

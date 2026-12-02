@@ -27,74 +27,156 @@
     </script>
     <style>
       /* First-paint skeleton; plain CSS lets it render before the app bundle. */
-      #alty-splash { position: fixed; inset: 0; z-index: 99999; overflow: auto; padding: 0 24px 40px; background: #242424; color: #F2F2F2; font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; transition: opacity .45s ease, visibility .45s ease; }
+      #alty-splash { position: fixed; inset: 0; z-index: 99999; overflow: auto; padding: 0 0 40px; background: #242424; color: #F2F2F2; font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; transition: opacity .45s ease, visibility .45s ease; }
       html[data-theme="light"] #alty-splash { background: #F4F6F2; color: #111719; }
       #alty-splash.is-done { opacity: 0; visibility: hidden; }
-      #alty-splash .s-shell { width: min(1180px, 100%); margin: 0 auto; }
-      #alty-splash .s-header { display: flex; height: 76px; align-items: center; justify-content: space-between; gap: 24px; border-bottom: 1px solid rgba(255,255,255,.1); }
+      #alty-splash .s-shell { width: 100%; margin: 0 auto; }
+      #alty-splash .s-header { display: flex; height: 56px; align-items: center; gap: 12px; padding: 0 max(16px, calc((100% - 1280px) / 2 + 16px)); border-bottom: 1px solid rgba(255,255,255,.1); }
       html[data-theme="light"] #alty-splash .s-header { border-color: rgba(17,23,25,.1); }
-      #alty-splash .s-brand { display: flex; align-items: center; gap: 12px; }
-      #alty-splash .s-brand-mark { width: 40px; height: 40px; border-radius: 13px; }
-      #alty-splash .s-brand-copy { display: grid; gap: 7px; }
-      #alty-splash .s-nav { display: flex; gap: 14px; }
-      #alty-splash .s-nav .s-block { width: 74px; height: 12px; }
-      #alty-splash .s-shell-body { padding-top: 28px; }
-      #alty-splash .s-hero { display: grid; grid-template-columns: 1.1fr .9fr; align-items: center; gap: 48px; min-height: 360px; padding: 36px 5%; border: 1px solid rgba(255,255,255,.1); border-radius: 32px; background: rgba(255,255,255,.025); }
-      html[data-theme="light"] #alty-splash .s-hero { border-color: rgba(17,23,25,.1); background: rgba(17,23,25,.02); }
-      #alty-splash .s-copy { display: grid; justify-items: start; gap: 18px; }
-      #alty-splash .s-kicker { width: 132px; height: 11px; }
-      #alty-splash .s-title { display: grid; width: min(100%, 520px); gap: 12px; }
-      #alty-splash .s-title .s-block:first-child { width: 92%; height: 34px; }
-      #alty-splash .s-title .s-block:last-child { width: 72%; height: 34px; }
-      #alty-splash .s-description { display: grid; width: min(100%, 470px); gap: 9px; }
-      #alty-splash .s-description .s-block { height: 11px; }
-      #alty-splash .s-description .s-block:last-child { width: 68%; }
-      #alty-splash .s-actions { display: flex; gap: 12px; margin-top: 6px; }
-      #alty-splash .s-actions .s-block { width: 148px; height: 42px; border-radius: 12px; }
-      #alty-splash .s-stats { display: flex; gap: 30px; margin-top: 12px; }
+      #alty-splash .s-brand { display: grid; flex: 0 0 157px; gap: 7px; }
+      #alty-splash .s-brand .s-block:first-child { width: 140px; height: 11px; }
+      #alty-splash .s-brand .s-block:last-child { width: 132px; height: 8px; }
+      #alty-splash .s-nav { display: none; gap: 4px; margin-left: 12px; }
+      #alty-splash .s-nav .s-block { height: 36px; border-radius: 9px; }
+      #alty-splash .s-nav .s-block:first-child { width: 64px; }
+      #alty-splash .s-nav .s-block:nth-child(2) { width: 94px; }
+      #alty-splash .s-nav .s-block:last-child { width: 83px; }
+      #alty-splash .s-header-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+      #alty-splash .s-install { width: 36px; height: 36px; border-radius: 10px; }
+      #alty-splash .s-theme { width: 36px; height: 36px; border-radius: 10px; }
+      #alty-splash .s-menu { display: block; width: 40px; height: 40px; border-radius: 10px; }
+      #alty-splash .s-header-auth { display: flex; align-items: center; gap: 16px; }
+      #alty-splash .s-signup { width: 54px; height: 10px; }
+      #alty-splash .s-signin { width: 62px; height: 36px; border-radius: 10px; }
+      #alty-splash .s-shell-body { padding: 8px 16px 0; }
+      #alty-splash .s-hero { position: relative; min-height: 540px; overflow: hidden; border: 1px solid rgba(255,255,255,.1); border-radius: 32px; background-color: #242424; background-image: radial-gradient(rgba(242,242,242,.12) 1px, transparent 1.4px); background-size: 14px 14px; }
+      html[data-theme="light"] #alty-splash .s-hero { border-color: rgba(17,23,25,.1); background-color: #F4F6F2; background-image: radial-gradient(rgba(17,23,25,.12) 1px, transparent 1.4px); }
+      #alty-splash .s-copy { position: relative; z-index: 2; display: flex; width: min(800px, 100%); flex-direction: column; align-items: center; margin: 0 auto; padding: 48px 20px 28px; text-align: center; }
+      #alty-splash .s-title { display: grid; width: 100%; gap: 8px; margin-top: 112px; }
+      #alty-splash .s-title .s-title-wide { display: none; }
+      #alty-splash .s-title .s-title-mobile { height: 30px; }
+      #alty-splash .s-title .s-title-mobile:nth-child(1) { width: 88%; }
+      #alty-splash .s-title .s-title-mobile:nth-child(2) { width: 44%; }
+      #alty-splash .s-title .s-title-mobile:nth-child(3) { width: 80%; }
+      #alty-splash .s-title .s-title-mobile:nth-child(4) { width: 58%; }
+      #alty-splash .s-description { display: grid; width: min(100%, 520px); gap: 10px; margin-top: 20px; }
+      #alty-splash .s-description .s-block { height: 13px; }
+      #alty-splash .s-description .s-block:nth-child(3) { width: 82%; }
+      #alty-splash .s-description .s-block:nth-child(4) { width: 68%; }
+      #alty-splash .s-actions-wrap { position: relative; width: 100%; margin-top: 28px; }
+      #alty-splash .s-actions { display: flex; justify-content: center; gap: 12px; }
+      #alty-splash .s-actions .s-block { width: 188px; height: 46px; border-radius: 12px; }
+      #alty-splash .s-stats { display: flex; justify-content: center; gap: 42px; margin-top: 32px; }
       #alty-splash .s-stat { display: grid; justify-items: center; gap: 8px; }
-      #alty-splash .s-stat .s-block:first-child { width: 56px; height: 25px; }
+      #alty-splash .s-stat .s-block:first-child { width: 56px; height: 36px; }
       #alty-splash .s-stat .s-block:last-child { width: 105px; height: 9px; }
-      #alty-splash .s-feature { display: grid; gap: 12px; padding: 15px; border: 1px solid rgba(255,255,255,.1); border-radius: 20px; background: rgba(255,255,255,.035); }
-      html[data-theme="light"] #alty-splash .s-feature { border-color: rgba(17,23,25,.1); background: rgba(17,23,25,.035); }
-      #alty-splash .s-feature .s-image { width: 100%; aspect-ratio: 16 / 10; border-radius: 13px; }
-      #alty-splash .s-feature .s-block:nth-child(2) { width: 64%; height: 13px; }
-      #alty-splash .s-feature .s-block:nth-child(3) { width: 42%; height: 10px; }
-      #alty-splash .s-section { display: grid; gap: 18px; margin-top: 36px; }
+      #alty-splash .s-floating { position: absolute; z-index: 1; display: none; padding: 14px; border: 1px solid rgba(255,255,255,.1); border-radius: 20px; background: rgba(255,255,255,.08); }
+      html[data-theme="light"] #alty-splash .s-floating { border-color: rgba(17,23,25,.1); background: rgba(255,255,255,.72); }
+      #alty-splash .s-map-full { top: 7%; left: 3%; width: 250px; gap: 10px; }
+      #alty-splash .s-chat-full { top: 45%; left: 2.5%; width: 235px; display: none; align-items: start; gap: 10px; }
+      #alty-splash .s-property-full { top: 6%; right: 2.5%; width: 250px; gap: 10px; }
+      #alty-splash .s-agents-full { top: 47%; right: 2.5%; width: 265px; gap: 10px; }
+      #alty-splash .s-map-art { width: 100%; aspect-ratio: 220 / 120; border-radius: 12px; }
+      #alty-splash .s-property-art { width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; }
+      #alty-splash .s-floating .s-label { width: 60%; height: 11px; }
+      #alty-splash .s-floating .s-copy-line { width: 82%; height: 9px; }
+      #alty-splash .s-floating .s-copy-line.short { width: 58%; }
+      #alty-splash .s-chat-icon { width: 48px; height: 48px; flex: 0 0 48px; border-radius: 14px; }
+      #alty-splash .s-chat-lines { display: grid; flex: 1; gap: 10px; }
+      #alty-splash .s-bubble { width: 90%; height: 28px; margin-left: auto; border-radius: 14px 14px 4px 14px; }
+      #alty-splash .s-bubble:last-child { width: 96%; height: 38px; margin-left: 0; border-radius: 14px 14px 14px 4px; }
+      #alty-splash .s-agent-list { display: grid; gap: 8px; }
+      #alty-splash .s-agent-row { display: flex; align-items: center; gap: 9px; padding: 8px; border-radius: 12px; background: rgba(255,255,255,.05); }
+      html[data-theme="light"] #alty-splash .s-agent-row { background: rgba(17,23,25,.05); }
+      #alty-splash .s-avatar { width: 30px; height: 30px; flex: 0 0 30px; border-radius: 50%; }
+      #alty-splash .s-agent-copy { display: grid; flex: 1; gap: 6px; }
+      #alty-splash .s-agent-copy .s-block:first-child { width: 74%; height: 9px; }
+      #alty-splash .s-agent-copy .s-block:last-child { width: 54%; height: 7px; }
+      #alty-splash .s-house-tile { position: absolute; z-index: 2; top: 13%; right: 21%; display: none; width: 52px; height: 52px; border-radius: 17px; }
+      #alty-splash .s-mini { position: absolute; z-index: 2; display: grid; gap: 5px; padding: 6px; border: 1px solid rgba(255,255,255,.1); border-radius: 15px; background: rgba(255,255,255,.08); }
+      html[data-theme="light"] #alty-splash .s-mini { border-color: rgba(17,23,25,.1); background: rgba(255,255,255,.8); }
+      #alty-splash .s-map-mini { top: 16px; left: 12px; width: 100px; }
+      #alty-splash .s-property-mini { top: 16px; right: 12px; width: 100px; }
+      #alty-splash .s-mini-map-art { width: 100%; aspect-ratio: 220 / 120; border-radius: 9px; }
+      #alty-splash .s-mini-property-art { width: 100%; aspect-ratio: 4 / 3; border-radius: 9px; }
+      #alty-splash .s-mini-label { width: 72%; height: 8px; margin: 2px 2px 0; }
+      #alty-splash .s-chat-mini { top: 50%; left: -20px; width: 80px; transform: translateY(-50%); }
+      #alty-splash .s-chat-mini .s-chat-icon { width: 28px; height: 28px; border-radius: 9px; }
+      #alty-splash .s-chat-mini .s-bubble { width: 94%; height: 22px; }
+      #alty-splash .s-agents-mini { top: 50%; right: -20px; width: 80px; transform: translateY(-50%); }
+      #alty-splash .s-avatar-stack { display: flex; }
+      #alty-splash .s-avatar-stack .s-avatar + .s-avatar { margin-left: -8px; }
+      #alty-splash .s-house-mini { width: 48px; height: 48px; margin: 24px auto 0; border-radius: 15px; }
+      #alty-splash .s-section { display: grid; box-sizing: border-box; gap: 18px; width: min(1280px, 100%); margin: 80px auto 0; padding: 0 4px; }
       #alty-splash .s-section-title { display: grid; width: min(300px, 80%); gap: 9px; }
       #alty-splash .s-section-title .s-block:first-child { width: 104px; height: 9px; }
       #alty-splash .s-section-title .s-block:last-child { width: 82%; height: 20px; }
       #alty-splash .s-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
-      #alty-splash .s-card { display: grid; gap: 12px; padding: 12px; border: 1px solid rgba(255,255,255,.1); border-radius: 18px; background: rgba(255,255,255,.025); }
-      html[data-theme="light"] #alty-splash .s-card { border-color: rgba(17,23,25,.1); background: rgba(17,23,25,.02); }
-      #alty-splash .s-card .s-image { width: 100%; aspect-ratio: 4 / 3; border-radius: 12px; }
-      #alty-splash .s-card .s-block:nth-child(2) { width: 76%; height: 13px; }
-      #alty-splash .s-card .s-block:nth-child(3) { width: 54%; height: 10px; }
-      #alty-splash .s-card .s-block:nth-child(4) { width: 38%; height: 17px; margin-top: 2px; }
+      #alty-splash .s-listing { display: grid; gap: 12px; padding: 12px; border: 1px solid rgba(255,255,255,.1); border-radius: 18px; background: rgba(255,255,255,.025); }
+      html[data-theme="light"] #alty-splash .s-listing { border-color: rgba(17,23,25,.1); background: rgba(17,23,25,.02); }
+      #alty-splash .s-listing .s-image { width: 100%; aspect-ratio: 4 / 3; border-radius: 12px; }
+      #alty-splash .s-listing .s-block:nth-child(2) { width: 76%; height: 13px; }
+      #alty-splash .s-listing .s-block:nth-child(3) { width: 54%; height: 10px; }
+      #alty-splash .s-listing .s-block:nth-child(4) { width: 38%; height: 17px; margin-top: 2px; }
       #alty-splash .s-block { position: relative; overflow: hidden; border-radius: 999px; background: rgba(255,255,255,.11); }
       html[data-theme="light"] #alty-splash .s-block { background: rgba(17,23,25,.1); }
       #alty-splash .s-block::after { position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgba(255,255,255,.13), transparent); animation: alty-skeleton-shimmer 1.5s ease-in-out infinite; content: ""; }
       html[data-theme="light"] #alty-splash .s-block::after { background: linear-gradient(90deg, transparent, rgba(255,255,255,.72), transparent); }
       @keyframes alty-skeleton-shimmer { to { transform: translateX(100%); } }
       #alty-splash .s-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; clip-path: inset(50%); }
-      @media (max-width: 760px) {
-        #alty-splash .s-nav { display: none; }
-        #alty-splash .s-hero { grid-template-columns: 1fr; gap: 28px; padding: 28px 7%; }
-        #alty-splash .s-feature { display: none; }
+      @media (min-width: 640px) {
+        #alty-splash .s-install { width: 114px; }
+        #alty-splash .s-map-mini { width: 140px; left: 24px; top: 24px; }
+        #alty-splash .s-property-mini { width: 140px; right: 24px; top: 24px; }
+        #alty-splash .s-chat-mini { left: 0; }
+        #alty-splash .s-agents-mini { right: 0; }
+        #alty-splash .s-title .s-title-mobile { display: none; }
+        #alty-splash .s-title .s-title-wide { display: block; height: 44px; }
+        #alty-splash .s-title .s-title-wide:nth-child(5) { width: min(90%, 560px); }
+        #alty-splash .s-title .s-title-wide:nth-child(6) { width: min(92%, 650px); }
+        #alty-splash .s-description { gap: 12px; }
+        #alty-splash .s-description .s-block { height: 14px; }
+        #alty-splash .s-description .s-block:nth-child(4) { display: none; }
+      }
+      @media (min-width: 560px) {
+        #alty-splash .s-actions { flex-direction: row; }
+      }
+      @media (min-width: 768px) {
+        #alty-splash .s-header { height: 64px; }
+        #alty-splash .s-nav { display: flex; }
+        #alty-splash .s-nav { margin-left: 24px; }
+        #alty-splash .s-menu { display: none; }
+        #alty-splash .s-header-auth { display: flex; }
+        #alty-splash .s-description .s-block { height: 16px; }
+      }
+      @media (min-width: 1280px) {
+        #alty-splash .s-hero { min-height: 680px; }
+        #alty-splash .s-copy { padding-top: 156px; }
+        #alty-splash .s-title { margin-top: 0; }
+        #alty-splash .s-title .s-title-wide { height: 56px; }
+        #alty-splash .s-title .s-title-wide:nth-child(5) { width: min(90%, 600px); }
+        #alty-splash .s-title .s-title-wide:nth-child(6) { width: min(94%, 660px); }
+        #alty-splash .s-map-mini, #alty-splash .s-property-mini, #alty-splash .s-chat-mini, #alty-splash .s-agents-mini, #alty-splash .s-house-mini { display: none; }
+        #alty-splash .s-floating, #alty-splash .s-chat-full, #alty-splash .s-agents-full, #alty-splash .s-house-tile { display: grid; }
+        #alty-splash .s-house-tile { display: block; }
+      }
+      @media (max-width: 559px) {
+        #alty-splash .s-actions { flex-direction: column; align-items: center; }
+        #alty-splash .s-actions .s-block { width: 160px; height: 44px; }
+        #alty-splash .s-stats { gap: 24px; }
+      }
+      @media (max-width: 767px) {
+        #alty-splash .s-header-auth { display: none; }
         #alty-splash .s-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        #alty-splash .s-card:last-child { display: none; }
+        #alty-splash .s-listing:last-child { display: none; }
       }
       @media (max-width: 480px) {
-        #alty-splash { padding: 0 14px 28px; }
-        #alty-splash .s-header { height: 64px; }
-        #alty-splash .s-brand-mark { width: 34px; height: 34px; }
-        #alty-splash .s-hero { min-height: 300px; padding: 26px 20px; }
-        #alty-splash .s-title .s-block:first-child, #alty-splash .s-title .s-block:last-child { height: 26px; }
-        #alty-splash .s-actions { flex-wrap: wrap; }
-        #alty-splash .s-actions .s-block { width: 128px; height: 38px; }
-        #alty-splash .s-stats { gap: 18px; }
+        #alty-splash { padding: 0 0 28px; }
+        #alty-splash .s-shell-body { padding: 8px 12px 0; }
+        #alty-splash .s-hero { min-height: 590px; }
+        #alty-splash .s-copy { padding: 48px 14px 28px; }
         #alty-splash .s-cards { grid-template-columns: 1fr; }
-        #alty-splash .s-card:not(:first-child) { display: none; }
+        #alty-splash .s-listing:not(:first-child) { display: none; }
       }
       @media (prefers-reduced-motion: reduce) {
         #alty-splash .s-block::after { animation: none; }
@@ -106,33 +188,64 @@
       <span class="s-sr-only">Loading property system…</span>
       <div class="s-shell" aria-hidden="true">
         <header class="s-header">
-          <div class="s-brand">
-            <span class="s-block s-brand-mark"></span>
-            <span class="s-brand-copy"><span class="s-block" style="width: 132px; height: 11px"></span><span class="s-block" style="width: 88px; height: 8px"></span></span>
+          <div class="s-brand"><span class="s-block"></span><span class="s-block"></span></div>
+          <nav class="s-nav"><span class="s-block"></span><span class="s-block"></span><span class="s-block"></span></nav>
+          <div class="s-header-actions">
+            <span class="s-block s-install"></span>
+            <span class="s-block s-theme"></span>
+            <div class="s-header-auth"><span class="s-block s-signup"></span><span class="s-block s-signin"></span></div>
+            <span class="s-block s-menu"></span>
           </div>
-          <div class="s-nav"><span class="s-block"></span><span class="s-block"></span><span class="s-block"></span></div>
-          <span class="s-block" style="width: 40px; height: 40px; border-radius: 12px"></span>
         </header>
         <main class="s-shell-body">
           <section class="s-hero">
+            <div class="s-floating s-map-full">
+              <span class="s-block s-label"></span><span class="s-block s-map-art"></span>
+              <span class="s-block s-copy-line"></span><span class="s-block s-copy-line short"></span>
+            </div>
+            <div class="s-floating s-chat-full">
+              <span class="s-block s-chat-icon"></span>
+              <span class="s-chat-lines"><span class="s-block s-bubble"></span><span class="s-block s-bubble"></span></span>
+            </div>
+            <div class="s-floating s-property-full">
+              <span class="s-block s-label"></span><span class="s-block s-property-art"></span>
+              <span class="s-block s-copy-line"></span><span class="s-block s-copy-line short"></span>
+            </div>
+            <div class="s-floating s-agents-full">
+              <span class="s-block s-label"></span>
+              <span class="s-agent-list">
+                <span class="s-agent-row"><span class="s-block s-avatar"></span><span class="s-agent-copy"><span class="s-block"></span><span class="s-block"></span></span></span>
+                <span class="s-agent-row"><span class="s-block s-avatar"></span><span class="s-agent-copy"><span class="s-block"></span><span class="s-block"></span></span></span>
+              </span>
+            </div>
+            <span class="s-block s-house-tile"></span>
+            <div class="s-mini s-map-mini"><span class="s-block s-mini-map-art"></span><span class="s-block s-mini-label"></span></div>
+            <div class="s-mini s-property-mini"><span class="s-block s-mini-property-art"></span><span class="s-block s-mini-label"></span></div>
             <div class="s-copy">
-              <span class="s-block s-kicker"></span>
-              <div class="s-title"><span class="s-block"></span><span class="s-block"></span></div>
-              <div class="s-description"><span class="s-block"></span><span class="s-block"></span><span class="s-block"></span></div>
-              <div class="s-actions"><span class="s-block"></span><span class="s-block"></span></div>
+              <div class="s-title">
+                <span class="s-block s-title-mobile"></span><span class="s-block s-title-mobile"></span>
+                <span class="s-block s-title-mobile"></span><span class="s-block s-title-mobile"></span>
+                <span class="s-block s-title-wide"></span><span class="s-block s-title-wide"></span>
+              </div>
+              <div class="s-description"><span class="s-block"></span><span class="s-block"></span><span class="s-block"></span><span class="s-block"></span></div>
+              <div class="s-actions-wrap">
+                <div class="s-mini s-chat-mini"><span class="s-block s-chat-icon"></span><span class="s-block s-bubble"></span></div>
+                <div class="s-mini s-agents-mini"><span class="s-avatar-stack"><span class="s-block s-avatar"></span><span class="s-block s-avatar"></span></span><span class="s-block s-mini-label"></span></div>
+                <div class="s-actions"><span class="s-block"></span><span class="s-block"></span></div>
+              </div>
               <div class="s-stats">
                 <span class="s-stat"><span class="s-block"></span><span class="s-block"></span></span>
                 <span class="s-stat"><span class="s-block"></span><span class="s-block"></span></span>
               </div>
+              <span class="s-block s-house-mini"></span>
             </div>
-            <div class="s-feature"><span class="s-block s-image"></span><span class="s-block"></span><span class="s-block"></span></div>
           </section>
           <section class="s-section">
             <div class="s-section-title"><span class="s-block"></span><span class="s-block"></span></div>
             <div class="s-cards">
-              <div class="s-card"><span class="s-block s-image"></span><span class="s-block"></span><span class="s-block"></span><span class="s-block"></span></div>
-              <div class="s-card"><span class="s-block s-image"></span><span class="s-block"></span><span class="s-block"></span><span class="s-block"></span></div>
-              <div class="s-card"><span class="s-block s-image"></span><span class="s-block"></span><span class="s-block"></span><span class="s-block"></span></div>
+              <div class="s-listing"><span class="s-block s-image"></span><span class="s-block"></span><span class="s-block"></span><span class="s-block"></span></div>
+              <div class="s-listing"><span class="s-block s-image"></span><span class="s-block"></span><span class="s-block"></span><span class="s-block"></span></div>
+              <div class="s-listing"><span class="s-block s-image"></span><span class="s-block"></span><span class="s-block"></span><span class="s-block"></span></div>
             </div>
           </section>
         </main>

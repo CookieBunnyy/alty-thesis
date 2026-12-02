@@ -232,35 +232,37 @@ function RecentTable({ rows }: { rows: Recent[] }) {
   const priceLabel = (tx: Recent) => t(tx.transaction_type === "RESERVED" ? "Reservation fee" : "Sale price")
   return (
     <>
-      <table className="hidden w-full text-left text-sm md:table">
-        <thead className="text-[11px] uppercase tracking-wide text-ab-faint">
-          <tr className="border-b border-ab-border">
-            <th className="py-2 pr-4 font-semibold">{t("Property")}</th>
-            <th className="py-2 pr-4 font-semibold">{t("Buyer")}</th>
-            <th className="py-2 pr-4 font-semibold">{t("Date")}</th>
-            <th className="py-2 font-semibold">{t("Status")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((tx) => (
-            <tr key={tx.transaction_id} className="border-b border-ab-border last:border-0 align-top">
-              <td className="py-3 pr-4">
-                <Link to={`/manage/transactions?id=${tx.transaction_id}`} className="font-bold text-ab-text hover:text-ab-accent hover:underline">{tx.property_title ?? "—"}</Link>
-                <p className="mt-0.5 text-xs text-ab-muted">
-                  <span className="text-ab-faint">{priceLabel(tx)}</span> <span className="font-semibold tabular-nums text-ab-text">{peso(tx.amount)}</span>
-                  {tx.agent_name && <> · <span className="text-ab-faint">{t("Seller")}</span> {tx.agent_name}</>}
-                </p>
-                <CancelReason status={tx.status} reason={tx.cancellation_reason} compact />
-              </td>
-              <td className="py-3 pr-4">{tx.client_name ?? t("Unknown buyer")}</td>
-              <td className="whitespace-nowrap py-3 pr-4 text-ab-muted">{transactionDate(tx.transaction_date)}</td>
-              <td className="py-3">
-                <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold uppercase ${STATUS_STYLE[tx.status] ?? "bg-ab-hover text-ab-muted"}`}>{statusLabel(tx.status)}</span>
-              </td>
+      <div className="overflow-x-auto">
+        <table className="hidden w-max text-left text-sm md:table">
+          <thead className="text-[11px] uppercase tracking-wide text-ab-faint">
+            <tr className="border-b border-ab-border">
+              <th className="py-2 pr-4 font-semibold">{t("Property")}</th>
+              <th className="py-2 pr-4 font-semibold">{t("Buyer")}</th>
+              <th className="py-2 pr-4 font-semibold">{t("Date")}</th>
+              <th className="py-2 font-semibold">{t("Status")}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((tx) => (
+              <tr key={tx.transaction_id} className="border-b border-ab-border last:border-0 align-top">
+                <td className="py-3 pr-4">
+                  <Link to={`/manage/transactions?id=${tx.transaction_id}`} className="font-bold text-ab-text hover:text-ab-accent hover:underline">{tx.property_title ?? "—"}</Link>
+                  <p className="mt-0.5 text-xs text-ab-muted">
+                    <span className="text-ab-faint">{priceLabel(tx)}</span> <span className="font-semibold tabular-nums text-ab-text">{peso(tx.amount)}</span>
+                    {tx.agent_name && <> · <span className="text-ab-faint">{t("Seller")}</span> {tx.agent_name}</>}
+                  </p>
+                  <CancelReason status={tx.status} reason={tx.cancellation_reason} compact />
+                </td>
+                <td className="py-3 pr-4">{tx.client_name ?? t("Unknown buyer")}</td>
+                <td className="whitespace-nowrap py-3 pr-4 text-ab-muted">{transactionDate(tx.transaction_date)}</td>
+                <td className="py-3">
+                  <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold uppercase ${STATUS_STYLE[tx.status] ?? "bg-ab-hover text-ab-muted"}`}>{statusLabel(tx.status)}</span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <ul className="space-y-3 md:hidden">
         {rows.map((tx) => (
           <li key={tx.transaction_id} className="rounded-xl border border-ab-border p-3 text-sm">

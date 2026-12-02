@@ -156,7 +156,7 @@ function SalesBoard({ rows, onOpen }: { rows: Transaction[]; onOpen: (t: Transac
             <span className="text-xs text-ab-muted">{t("{n} · {amount}", { n: items.length, amount: pesoShort(items.filter((x) => x.status !== "CANCELLED").reduce((sum, x) => sum + Number(x.amount), 0)) })}</span>
           </header>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[520px] text-sm">
+            <table className="w-max text-sm">
               <thead>
                 <tr className="text-left">
                   {["Res. date", "Buyer", "Agent", "Project name", "TCP"].map((label) => (

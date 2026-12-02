@@ -158,7 +158,7 @@ export function TripsPage() {
       )}
       {trips.length > 0 && (
         <div className="hidden overflow-x-auto rounded-2xl border-2 border-ab-text/80 bg-ab-card md:block">
-          <table className="w-full min-w-[860px] border-collapse text-sm">
+          <table className="w-max border-collapse text-sm">
             <caption className="sr-only">{t("Property Viewing Schedule")}</caption>
             <thead>
               <tr className="border-b-2 border-ab-text/80 text-left">

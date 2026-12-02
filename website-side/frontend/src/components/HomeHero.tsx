@@ -171,25 +171,120 @@ export function HomeHero({ data, loading = false }: { data: HomeData | null; loa
   if (loading) {
     return (
       <section className="px-3 pb-8 pt-2 sm:px-4" aria-label="Loading property system" role="status">
-        <div className="hero-panel relative overflow-hidden rounded-[2rem] border border-ab-border px-5 py-10 sm:px-8 xl:min-h-[680px]">
-          <div className="mx-auto max-w-3xl space-y-6 pt-10 text-center sm:pt-20">
-            <Skeleton className="mx-auto h-4 w-44" />
-            <Skeleton className="mx-auto h-12 w-4/5 max-w-xl" />
-            <Skeleton className="mx-auto h-5 w-full max-w-2xl" />
-            <Skeleton className="mx-auto h-12 w-56 rounded-xl" />
-            <div className="flex justify-center gap-8 pt-2">
-              <Skeleton className="h-16 w-32 rounded-xl" />
-              <Skeleton className="h-16 w-32 rounded-xl" />
+        <span className="sr-only">Loading property system…</span>
+        <div aria-hidden="true" className="hero-panel relative overflow-hidden rounded-[2rem] border border-ab-border pb-6 xl:min-h-[680px] xl:pb-0">
+          <div className="absolute left-3 top-4 z-20 sm:left-6 sm:top-6 xl:hidden">
+            <div className={`${mini} w-[100px] sm:w-[140px]`}>
+              <Skeleton className="aspect-[220/120] w-full rounded-lg" />
+              <Skeleton className="h-2 w-3/4" />
             </div>
           </div>
-          <div className="mx-auto mt-10 grid max-w-5xl gap-4 sm:grid-cols-3">
-            {[0, 1, 2].map((item) => (
-              <div key={item} className="rounded-2xl border border-ab-border bg-ab-card/70 p-4">
-                <Skeleton className="h-4 w-2/3" />
-                <Skeleton className="mt-4 aspect-[16/9] w-full rounded-xl" />
-                <Skeleton className="mt-3 h-3 w-4/5" />
+          <div className="absolute right-3 top-4 z-20 sm:right-6 sm:top-6 xl:hidden">
+            <div className={`${mini} w-[100px] sm:w-[140px]`}>
+              <Skeleton className="aspect-[4/3] w-full rounded-lg" />
+              <Skeleton className="h-2 w-2/3" />
+            </div>
+          </div>
+
+          <div className="relative z-10 mx-auto flex max-w-[680px] flex-col items-center px-5 pt-12 text-center sm:pt-16 xl:max-w-[800px] xl:pt-[86px]">
+            <div className="mt-28 w-full space-y-3 xl:mt-[70px]">
+              <div className="space-y-2 sm:hidden">
+                <Skeleton className="mx-auto h-[30px] w-[88%]" />
+                <Skeleton className="mx-auto h-[30px] w-[44%]" />
+                <Skeleton className="mx-auto h-[30px] w-[80%]" />
+                <Skeleton className="mx-auto h-[30px] w-[58%]" />
               </div>
-            ))}
+              <div className="hidden space-y-2 sm:block">
+                <Skeleton className="mx-auto h-11 w-[90%] xl:h-14" />
+                <Skeleton className="mx-auto h-11 w-[92%] xl:h-14" />
+              </div>
+            </div>
+            <div className="mt-5 w-full max-w-xl">
+              <div className="space-y-3 sm:hidden">
+                <Skeleton className="mx-auto h-3 w-full" />
+                <Skeleton className="mx-auto h-3 w-[92%]" />
+                <Skeleton className="mx-auto h-3 w-[82%]" />
+                <Skeleton className="mx-auto h-3 w-[68%]" />
+              </div>
+              <div className="hidden space-y-3 sm:block">
+                <Skeleton className="mx-auto h-4 w-full xl:h-4" />
+                <Skeleton className="mx-auto h-4 w-[92%] xl:h-4" />
+                <Skeleton className="mx-auto h-4 w-[82%] xl:h-4" />
+              </div>
+            </div>
+            <div className="relative mt-7 w-full">
+              <div className="absolute -left-10 top-1/2 z-20 -translate-y-1/2 min-[380px]:-left-7 sm:left-0 xl:hidden">
+                <div className={`${mini} w-[80px] space-y-1 p-2 sm:w-[96px]`}>
+                  <Skeleton className="h-7 w-7 rounded-lg" />
+                  <Skeleton className="h-4 w-full rounded-lg" />
+                </div>
+              </div>
+              <div className="absolute -right-10 top-1/2 z-20 -translate-y-1/2 min-[380px]:-right-7 sm:right-0 xl:hidden">
+                <div className={`${mini} w-[80px] p-2 sm:w-[96px]`}>
+                  <div className="flex">
+                    <Skeleton className="h-7 w-7 rounded-full" />
+                    <Skeleton className="-ml-2 h-7 w-7 rounded-full" />
+                  </div>
+                  <Skeleton className="mt-1 h-2 w-full" />
+                </div>
+              </div>
+              <div className="mx-auto flex max-w-[200px] flex-col items-stretch gap-3 min-[560px]:max-w-none min-[560px]:flex-row min-[560px]:justify-center">
+                <Skeleton className="h-12 w-full rounded-xl min-[560px]:w-[188px]" />
+                <Skeleton className="h-12 w-full rounded-xl min-[560px]:w-[194px]" />
+              </div>
+            </div>
+            <div className="mt-8 flex min-h-[64px] items-start justify-center gap-8 sm:gap-14">
+              {[0, 1].map((item) => (
+                <div key={item} className="flex flex-col items-center gap-2">
+                  <Skeleton className="h-9 w-14 rounded-lg" />
+                  <Skeleton className="h-3 w-28 rounded" />
+                </div>
+              ))}
+            </div>
+            <div className="mt-6 xl:hidden"><Skeleton className={`${tile} h-12 w-12`} /></div>
+          </div>
+
+          <div className="absolute left-[3%] top-[7%] hidden w-[250px] xl:block">
+            <div className={`${shell} space-y-2`}>
+              <Skeleton className="h-4 w-2/3" />
+              <Skeleton className="aspect-[220/120] w-full rounded-xl" />
+              <Skeleton className="h-3 w-4/5" />
+              <Skeleton className="h-3 w-3/5" />
+            </div>
+          </div>
+          <div className="absolute left-[2.5%] top-[45%] z-20 hidden w-[235px] xl:block">
+            <div className={`${shell} flex items-start gap-3`}>
+              <Skeleton className="h-12 w-12 shrink-0 rounded-2xl" />
+              <div className="flex-1 space-y-2">
+                <Skeleton className="ml-auto h-7 w-4/5 rounded-xl" />
+                <Skeleton className="h-9 w-full rounded-xl" />
+              </div>
+            </div>
+          </div>
+          <div className="absolute right-[2.5%] top-[6%] hidden w-[250px] xl:block">
+            <div className={`${shell} space-y-2`}>
+              <Skeleton className="h-4 w-2/3" />
+              <Skeleton className="aspect-[16/9] w-full rounded-xl" />
+              <Skeleton className="h-3 w-4/5" />
+              <Skeleton className="h-3 w-3/5" />
+            </div>
+          </div>
+          <div className="absolute right-[2.5%] top-[47%] z-20 hidden w-[265px] xl:block">
+            <div className={`${shell} space-y-3`}>
+              <Skeleton className="h-4 w-3/4" />
+              {[0, 1].map((item) => (
+                <div key={item} className="flex items-center gap-2.5 rounded-xl bg-ab-card-2 p-2">
+                  <Skeleton className="h-8 w-8 shrink-0 rounded-full" />
+                  <div className="flex-1 space-y-1.5">
+                    <Skeleton className="h-3 w-3/4" />
+                    <Skeleton className="h-2 w-1/2" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div aria-hidden className="absolute right-[21%] top-[13%] z-20 hidden xl:block">
+            <Skeleton className={`${tile} h-14 w-14`} />
           </div>
         </div>
       </section>
