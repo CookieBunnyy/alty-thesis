@@ -8,6 +8,7 @@ import { useCountUp } from "@/hooks/useReveal"
 import { peso, propertyImage } from "@/lib/media"
 import type { HomeData } from "@/types"
 import { ChatBotIcon } from "@/components/icons/ChatBotIcon"
+import { Skeleton } from "@/components/Skeleton"
 
 /* Home page hero: the headline in the middle of a soft panel, with the site's
    features as cards around it (map, chat assistant, a featured property,
@@ -166,7 +167,34 @@ function AgentsMini({ data }: { data: HomeData | null }) {
   )
 }
 
-export function HomeHero({ data }: { data: HomeData | null }) {
+export function HomeHero({ data, loading = false }: { data: HomeData | null; loading?: boolean }) {
+  if (loading) {
+    return (
+      <section className="px-3 pb-8 pt-2 sm:px-4" aria-label="Loading property system" role="status">
+        <div className="hero-panel relative overflow-hidden rounded-[2rem] border border-ab-border px-5 py-10 sm:px-8 xl:min-h-[680px]">
+          <div className="mx-auto max-w-3xl space-y-6 pt-10 text-center sm:pt-20">
+            <Skeleton className="mx-auto h-4 w-44" />
+            <Skeleton className="mx-auto h-12 w-4/5 max-w-xl" />
+            <Skeleton className="mx-auto h-5 w-full max-w-2xl" />
+            <Skeleton className="mx-auto h-12 w-56 rounded-xl" />
+            <div className="flex justify-center gap-8 pt-2">
+              <Skeleton className="h-16 w-32 rounded-xl" />
+              <Skeleton className="h-16 w-32 rounded-xl" />
+            </div>
+          </div>
+          <div className="mx-auto mt-10 grid max-w-5xl gap-4 sm:grid-cols-3">
+            {[0, 1, 2].map((item) => (
+              <div key={item} className="rounded-2xl border border-ab-border bg-ab-card/70 p-4">
+                <Skeleton className="h-4 w-2/3" />
+                <Skeleton className="mt-4 aspect-[16/9] w-full rounded-xl" />
+                <Skeleton className="mt-3 h-3 w-4/5" />
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    )
+  }
   const enter = (ms: number) => ({ className: "hero-in", style: { animationDelay: `${ms}ms` } })
   return (
     <section className="px-3 pb-8 pt-2 sm:px-4" aria-label="Abellar Realty">

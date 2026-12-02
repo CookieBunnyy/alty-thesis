@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { Eye, EyeOff, LoaderCircle } from "lucide-react"
+import { LoaderCircle } from "lucide-react"
 import { useAuth, type ApiError } from "@/lib/auth"
 import { Turnstile } from "@/components/Turnstile"
 import { formatWait, useCountdown, useSecurityConfig } from "@/manage/authRequests"
@@ -9,6 +9,10 @@ import { Link } from "@/components/Link"
 import { navigate, safeNext, useLocation } from "@/lib/router"
 import { SiteHeader } from "@/components/SiteHeader"
 import { FeatureBackdrop } from "@/components/HomeHero"
+import { PhilippineAddressSelect } from "@/components/PhilippineAddressSelect"
+import { PhilippinePhoneInput } from "@/components/PhilippinePhoneInput"
+import { internationalMobileNumber, isPhilippineMobileNumber } from "@/lib/phone"
+import { PasswordInput } from "@/components/PasswordInput"
 
 const field =
   "mt-1 block w-full rounded-xl border border-ab-border bg-ab-input px-3 py-2.5 text-sm text-ab-text placeholder:text-ab-faint focus:border-ab-accent focus:outline-none"
@@ -22,7 +26,6 @@ export function AuthPage({ mode }: { mode: "signin" | "signup" }) {
   const { client, signIn, signUp } = useAuth()
   const next = safeNext(search.get("next"))
   const [form, setForm] = useState({ full_name: "", email: "", phone_number: "", location: "", password: "", confirm: "" })
-  const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
   const isSignUp = mode === "signup"
@@ -50,13 +53,17 @@ export function AuthPage({ mode }: { mode: "signin" | "signup" }) {
       setError("The passwords don't match.")
       return
     }
+    if (isSignUp && !isPhilippineMobileNumber(form.phone_number)) {
+      setError("Enter a valid Philippine mobile number.")
+      return
+    }
     setBusy(true)
     try {
       if (isSignUp) {
         await signUp({
           full_name: form.full_name.trim(),
           email: form.email.trim(),
-          phone_number: form.phone_number.trim(),
+          phone_number: internationalMobileNumber(form.phone_number),
           location: form.location.trim() || undefined,
           password: form.password,
         })
@@ -127,45 +134,29 @@ export function AuthPage({ mode }: { mode: "signin" | "signup" }) {
             </label>
             {isSignUp && (
               <>
-                <label className="block text-sm font-medium text-ab-muted">
+                <div className="block text-sm font-medium text-ab-muted">
                   Phone number
-                  <input required type="tel" autoComplete="tel" minLength={7} value={form.phone_number} onChange={set("phone_number")} placeholder="0917 123 4567" className={field} />
-                </label>
-                <label className="block text-sm font-medium text-ab-muted">
+                  <PhilippinePhoneInput required value={form.phone_number} onChange={(phone_number) => setForm((current) => ({ ...current, phone_number }))} />
+                </div>
+                <div className="block text-sm font-medium text-ab-muted">
                   Address / city <span className="text-ab-faint">(optional)</span>
-                  <input autoComplete="address-level2" value={form.location} onChange={set("location")} className={field} />
-                </label>
+                  <PhilippineAddressSelect value={form.location} onChange={(location) => setForm((current) => ({ ...current, location }))} />
+                </div>
               </>
             )}
             <div className="text-sm font-medium text-ab-muted">
               <label htmlFor="auth-password">Password</label>
-              <span className="relative block">
-                <input
-                  id="auth-password"
-                  required
-                  minLength={isSignUp ? 8 : 1}
-                  type={showPassword ? "text" : "password"}
-                  autoComplete={isSignUp ? "new-password" : "current-password"}
-                  value={form.password}
-                  onChange={set("password")}
-                  aria-describedby={isSignUp ? "password-hint" : undefined}
-                  className={`${field} pr-11`}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((shown) => !shown)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-ab-muted hover:bg-ab-hover"
-                >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
-              </span>
+              <PasswordInput id="auth-password" required minLength={isSignUp ? 8 : 1}
+                autoComplete={isSignUp ? "new-password" : "current-password"} value={form.password} onChange={set("password")}
+                aria-describedby={isSignUp ? "password-hint" : undefined} className={field}
+                showLabel="Show password" hideLabel="Hide password" />
               {isSignUp && <span id="password-hint" className="mt-1 block text-xs text-ab-faint">At least 8 characters.</span>}
             </div>
             {isSignUp && (
               <label className="block text-sm font-medium text-ab-muted">
                 Confirm password
-                <input required type={showPassword ? "text" : "password"} autoComplete="new-password" value={form.confirm} onChange={set("confirm")} className={field} />
+                <PasswordInput required autoComplete="new-password" value={form.confirm} onChange={set("confirm")} className={field}
+                  showLabel="Show password" hideLabel="Hide password" />
               </label>
             )}
 
@@ -175,10 +166,7 @@ export function AuthPage({ mode }: { mode: "signin" | "signup" }) {
                   <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="h-4 w-4 accent-[var(--color-ab-accent)]" />
                   Stay signed in
                 </label>
-                <div className="flex flex-wrap gap-x-4 gap-y-1">
-                  <Link to="/forgot-password" className="font-semibold text-ab-accent hover:underline">Buyer: forgot password?</Link>
-                  <Link to="/manage/forgot-password" className="font-semibold text-ab-accent hover:underline">Staff: forgot password?</Link>
-                </div>
+                <Link to="/forgot-password" className="font-semibold text-ab-accent hover:underline">Forgot password?</Link>
               </div>
             )}
             {!isSignUp && needsCheck && config?.captcha_site_key && (

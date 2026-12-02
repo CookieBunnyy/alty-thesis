@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
-import { ApiError, AuthContext, CLIENT_URL, TOKEN_KEY, requestJson, type Session, type SignUpInput } from "@/lib/auth"
+import { ApiError, AuthContext, CLIENT_URL, TOKEN_KEY, clearRequestCache, requestJson, type Session, type SignUpInput } from "@/lib/auth"
 import type { ClientProfile } from "@/types"
 
 const readToken = () => {
@@ -26,6 +26,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const signOut = useCallback(() => {
+    clearRequestCache()
     store(null)
     setClient(null)
   }, [store])

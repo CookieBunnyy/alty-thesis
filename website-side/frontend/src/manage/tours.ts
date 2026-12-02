@@ -71,7 +71,7 @@ export const TOURS: Record<string, (user: StaffUser | null) => TourStep[]> = {
     { target: "page-header", title: "Announcements and memos", body: "The office bulletin board online: monthly meetings, updates and project flyers, plus memos for sales targets, incentives and sales notices. Everyone gets a notification when something new is posted." },
   ],
   "/manage/trips": () => [
-    { target: "page-header", title: "Tripping schedule", body: "Site visits with buyers, like the whiteboard: date, pick-up, time, subdivision and agent. The board updates live; use Notify to send the schedule to the buyers." },
+    { target: "page-header", title: "Property Viewing Schedule", body: "Site visits with buyers: date, pick-up, time, subdivision and agent. The board updates live; use Notify to send the schedule to the buyers." },
   ],
 
   "/manage/documents": () => [

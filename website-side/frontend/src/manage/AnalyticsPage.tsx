@@ -8,6 +8,7 @@ import { Badge, DataTable, LoadState, PageHeader, Section, Select, Tiles, type C
 import { useStaffAuth } from "./staffContext"
 import { useApiData } from "./useApiData"
 import { t } from "./i18n"
+import { navigate } from "@/lib/router"
 
 type Month = { month: string; transactions: number; reservations: number; sales: number; revenue: number; average_sale: number | null }
 type Group = { name: string; transactions: number; reservations: number; sales: number; cancelled: number; revenue: number; listings?: number; available?: number }
@@ -79,10 +80,12 @@ export function AnalyticsPage() {
             { label: "Absorption rate", value: data.overview.absorption_rate != null ? `${Math.round(data.overview.absorption_rate * 100)}%` : "—", detail: "Share of listings sold" },
           ]} />
 
+          <p className="text-xs text-ab-faint">{t("Double-click any month in either chart to open that month's transactions.")}</p>
           <div className="grid gap-5 lg:grid-cols-2">
             <Section title="Activity per month" action={<TableToggle shown={activityTable} onToggle={() => setActivityTable(!activityTable)} />}>
               <div className="mb-3"><Legend items={[{ label: t("Reservations"), color: "var(--color-ab-chart-2)" }, { label: t("Completed sales"), color: "var(--color-ab-chart-1)" }]} /></div>
               <StackedBarChart caption={t("Reservations and completed sales per month")} months={data.monthly.map((m) => m.month)} integer showTable={activityTable} format={count}
+                onMonthDoubleClick={(month) => navigate(`/manage/transactions?month=${encodeURIComponent(month)}&tab=records`)}
                 series={[
                   { key: "reservations", label: t("Reservations"), color: "var(--color-ab-chart-2)", values: data.monthly.map((m) => m.reservations) },
                   { key: "sales", label: t("Completed sales"), color: "var(--color-ab-chart-1)", values: data.monthly.map((m) => m.sales) },
@@ -90,6 +93,7 @@ export function AnalyticsPage() {
             </Section>
             <Section title="Sales revenue per month" action={<TableToggle shown={revenueTable} onToggle={() => setRevenueTable(!revenueTable)} />}>
               <StackedBarChart caption={t("Revenue from completed sales per month")} months={data.monthly.map((m) => m.month)} showTable={revenueTable} format={peso} axisFormat={pesoShort}
+                onMonthDoubleClick={(month) => navigate(`/manage/transactions?month=${encodeURIComponent(month)}&tab=records`)}
                 series={[{ key: "revenue", label: t("Revenue"), color: "var(--color-ab-chart-1)", values: data.monthly.map((m) => m.revenue) }]} />
             </Section>
           </div>

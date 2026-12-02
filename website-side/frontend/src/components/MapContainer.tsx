@@ -245,13 +245,11 @@ const CameraController: React.FC<{
 const LotBoundaries: React.FC<{
   properties: Property[];
   selected: Property | null;
+  hoveredPropertyId: number | null;
   onSelect: (property: Property) => void;
-}> = ({ properties, selected, onSelect }) => {
-  const map = useMap();
-  const [zoom, setZoom] = useState(map.getZoom());
-  useMapEvents({ zoomend: () => setZoom(map.getZoom()) });
-  const lots = properties.filter((p) => p.boundary && (selected?.listing_id === p.listing_id || zoom >= 15));
-  if (selected?.boundary && !lots.some((p) => p.listing_id === selected.listing_id)) lots.push(selected);
+}> = ({ properties, selected, hoveredPropertyId, onSelect }) => {
+  const activeId = selected?.listing_id ?? hoveredPropertyId;
+  const lots = properties.filter((p) => p.boundary && p.listing_id === activeId);
   return (
     <>
       {lots.map((property) => {
@@ -559,6 +557,16 @@ export const PropertyMap: React.FC<MapProps> = ({
     () => (lockToAreas ? groupIntoAreas(properties) : []),
     [lockToAreas, properties],
   );
+  const coverageBounds = useMemo(() => {
+    const points = lockToAreas
+      ? areas.flatMap((area) => area.bounds)
+      : properties.filter((property) => property.lat != null && property.lng != null)
+          .map((property) => [property.lat!, property.lng!] as [number, number]);
+    if (!points.length) return null;
+    if (points.length === 1) return L.latLngBounds(circleBounds({ lat: points[0][0], lng: points[0][1] }, 15_000)).pad(0.1);
+    return L.latLngBounds(points).pad(0.25);
+  }, [areas, lockToAreas, properties]);
+  const [hoveredPropertyId, setHoveredPropertyId] = useState<number | null>(null);
   const [chosenAreaId, setChosenAreaId] = useState<string | null>(null);
   const selectedArea = selectedProperty
     ? areas.find((area) => area.properties.some((p) => p.listing_id === selectedProperty.listing_id)) ?? null
@@ -752,7 +760,7 @@ export const PropertyMap: React.FC<MapProps> = ({
         zoomControl={false}
         attributionControl={SHOW_MAP_ATTRIBUTION}
         className="z-0 h-full w-full rounded-xl"
-        {...(lockToAreas ? { maxBounds: PHILIPPINES_BOUNDS, maxBoundsViscosity: 1 } : {})}
+        {...(coverageBounds ? { maxBounds: coverageBounds, maxBoundsViscosity: 0.9 } : {})}
       >
         {/* OpenStreetMap tiles; darkened in CSS (.ab-dark-tiles) for the dark
             theme, shown as-is for the light theme. Keyed so the class swaps. */}
@@ -791,7 +799,7 @@ export const PropertyMap: React.FC<MapProps> = ({
           basemap={basemap}
           onToggleBasemap={() => setBasemap((value) => (value === 'satellite' ? 'map' : 'satellite'))}
         />
-        <LotBoundaries properties={shownProperties} selected={selectedProperty} onSelect={onSelectProperty} />
+        <LotBoundaries properties={shownProperties} selected={selectedProperty} hoveredPropertyId={hoveredPropertyId} onSelect={onSelectProperty} />
         <FitLot property={selectedProperty} paused={Boolean(activeRoute)} bottomInset={bottomInset} />
         <CameraController route={activeRoute} target={focusTarget} bottomInset={bottomInset} />
         <FitToProperties
@@ -945,7 +953,11 @@ export const PropertyMap: React.FC<MapProps> = ({
               icon={propertyPin(prop.price_total, isSelected, prop.status)}
               zIndexOffset={isSelected ? 1000 : 0}
               title={prop.title}
-              eventHandlers={{ click: () => onSelectProperty(prop) }}
+              eventHandlers={{
+                click: () => onSelectProperty(prop),
+                mouseover: () => setHoveredPropertyId(prop.listing_id),
+                mouseout: () => setHoveredPropertyId((id) => id === prop.listing_id ? null : id),
+              }}
             >
               <Popup minWidth={230}>
                 <div className="w-[230px] space-y-2">

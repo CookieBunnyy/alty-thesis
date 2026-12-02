@@ -3,6 +3,8 @@
 import { useCallback, useMemo, useState, type FormEvent } from "react"
 import { ArrowRight, CircleX, LoaderCircle, Plus, X } from "lucide-react"
 import { Link } from "@/components/Link"
+import { PhilippinePhoneInput } from "@/components/PhilippinePhoneInput"
+import { internationalMobileNumber, isPhilippineMobileNumber } from "@/lib/phone"
 import { contains, date, dateTime, isManagement, statusLabel, text } from "./format"
 import { Badge, Button, DataTable, Drawer, Facts, LoadState, PageHeader, SearchBox, Section, Tiles, type Column } from "./ui"
 import { useStaffAuth } from "./staffContext"
@@ -302,13 +304,14 @@ function DealForm({ mode, summary, onClose, onSaved }: { mode: "company" | "sell
     event.preventDefault()
     if (form.full_name.trim().length < 2) return setError(t("Enter the buyer's name."))
     if (!form.listing_id) return setError(t("Choose the property the buyer asked about."))
+    if (form.phone_number.trim() && !isPhilippineMobileNumber(form.phone_number)) return setError(t("Enter a valid Philippine mobile number."))
     setBusy(true)
     setError("")
     try {
       const saved = await api<Deal>("/deals", {
         method: "POST",
         body: JSON.stringify({
-          buyer: { full_name: form.full_name.trim(), phone_number: form.phone_number.trim() || null, email: form.email.trim() || null },
+          buyer: { full_name: form.full_name.trim(), phone_number: form.phone_number.trim() ? internationalMobileNumber(form.phone_number) : null, email: form.email.trim() || null },
           listing_id: Number(form.listing_id), agent_id: mode === "company" ? form.agent_id || null : null,
           inquiry_date: form.inquiry_date || null, viewing_type: form.viewing_type || null, viewing_at: form.viewing_at || null, notes: form.notes.trim() || null,
         }),
@@ -325,7 +328,7 @@ function DealForm({ mode, summary, onClose, onSaved }: { mode: "company" | "sell
       footer={<><Button onClick={onClose} disabled={busy}>{t("Cancel")}</Button><Button type="submit" variant="primary" disabled={busy}>{busy && <LoaderCircle className="h-4 w-4 animate-spin" />} {t("Record inquiry")}</Button></>}>
       <div className="grid gap-3 p-5 sm:grid-cols-2">
         <label className="text-sm font-medium sm:col-span-2">{t("Buyer's full name *")}<input className={field} value={form.full_name} onChange={set("full_name")} /></label>
-        <label className="text-sm font-medium">{t("Phone")}<input className={field} value={form.phone_number} onChange={set("phone_number")} /></label>
+        <label className="text-sm font-medium">{t("Phone")}<PhilippinePhoneInput value={form.phone_number} onChange={(phone_number) => setForm((current) => ({ ...current, phone_number }))} /></label>
         <label className="text-sm font-medium">{t("Email")}<input type="email" className={field} value={form.email} onChange={set("email")} /></label>
         <label className="text-sm font-medium sm:col-span-2">{t("Property *")}
           <select className={field} value={form.listing_id} onChange={set("listing_id")}>

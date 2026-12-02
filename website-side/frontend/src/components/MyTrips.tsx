@@ -1,4 +1,4 @@
-// A buyer's site trippings (site visits) and the schedule messages from their
+// A buyer's property viewings and the schedule messages from their
 // agent. Checks for changes every 15 seconds, so a reschedule shows up live.
 import { useEffect, useState } from "react"
 import { BellRing, Bus, Clock, MapPin, Phone } from "lucide-react"
@@ -46,15 +46,15 @@ export function MyTrips() {
   return (
     <section id="trips" className="scroll-mt-24">
       <h2 className="flex items-center gap-2 text-xl font-bold">
-        My site trippings {data.unread > 0 && <span className="rounded-full bg-ab-accent px-2 py-0.5 text-xs text-ab-ink">{data.unread} new</span>}
+        My property viewings {data.unread > 0 && <span className="rounded-full bg-ab-accent px-2 py-0.5 text-xs text-ab-ink">{data.unread} new</span>}
       </h2>
-      <p className="text-sm text-ab-muted">Your scheduled site visits. Changes from your agent show up here right away.</p>
+      <p className="text-sm text-ab-muted">Your scheduled property viewings. Changes from your agent show up here right away.</p>
       <ul className="mt-4 grid gap-4 md:grid-cols-2">
         {data.trips.map((trip) => (
           <li key={trip.id} className={`rounded-2xl border bg-ab-card p-5 ${trip.status === "CANCELLED" ? "border-ab-danger/40" : "border-ab-border"}`}>
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-ab-accent"><Bus className="h-4 w-4" /> Site tripping</p>
+                <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-ab-accent"><Bus className="h-4 w-4" /> Property viewing</p>
                 <h3 className="text-lg font-bold">{trip.subdivision}</h3>
               </div>
               <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS[trip.status] ?? STATUS.SCHEDULED}`}>{trip.status.charAt(0) + trip.status.slice(1).toLowerCase()}</span>

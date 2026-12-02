@@ -63,6 +63,7 @@ type BarChartProps = {
   caption: string
   /** Whole-number values (counts): gridlines at whole numbers only. */
   integer?: boolean
+  onMonthDoubleClick?: (month: string) => void
 }
 
 /** Pixel width of an element, kept up to date (charts are drawn at real size
@@ -81,7 +82,7 @@ function useWidth<T extends HTMLElement>() {
 }
 
 /** Monthly bars; several series are stacked (they are parts of one total). */
-export function StackedBarChart({ months, series, format, axisFormat = format, height = 220, showTable, caption, integer = false }: BarChartProps) {
+export function StackedBarChart({ months, series, format, axisFormat = format, height = 220, showTable, caption, integer = false, onMonthDoubleClick }: BarChartProps) {
   const [hover, setHover] = useState<number | null>(null)
   const [wrapRef, width] = useWidth<HTMLDivElement>()
   const titleId = useId()
@@ -180,8 +181,12 @@ export function StackedBarChart({ months, series, format, axisFormat = format, h
                 onMouseLeave={() => setHover(null)}
                 onFocus={() => setHover(i)}
                 onBlur={() => setHover(null)}
+                onDoubleClick={() => onMonthDoubleClick?.(month)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && onMonthDoubleClick) onMonthDoubleClick(month)
+                }}
                 tabIndex={0}
-                aria-label={`${month}: ${series.map((s) => `${s.label} ${format(s.values[i] ?? 0)}`).join(", ")}`}
+                aria-label={`${month}: ${series.map((s) => `${s.label} ${format(s.values[i] ?? 0)}`).join(", ")}${onMonthDoubleClick ? ". Double-click to view transactions for this month." : ""}`}
               />
             </g>
           )

@@ -47,7 +47,7 @@ const PAGES: Record<string, [string, string, () => React.ReactNode]> = {
   "/manage/partners": ["partners", "Partners / Developers", () => <PartnersPage />],
   "/manage/documents": ["documents", "Document Repository", () => <DocumentsPage />],
   "/manage/bulletin": ["bulletin", "Announcements & memos", () => <BulletinPage />],
-  "/manage/trips": ["trips", "Tripping schedule", () => <TripsPage />],
+  "/manage/trips": ["trips", "Property Viewing Schedule", () => <TripsPage />],
   "/manage/analytics": ["analytics", "Analytics", () => <AnalyticsPage />],
   "/manage/forecasting": ["forecasting", "Business Outlook", () => <ForecastingPage />],
   "/manage/insights": ["dss", "Recommendations", () => <InsightsPage />],

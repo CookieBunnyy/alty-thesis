@@ -3,6 +3,7 @@
 // in; on a larger screen it shows a QR code that does the same when scanned
 // with a phone's camera.
 import { useEffect, useState, type ReactNode } from "react"
+import { createPortal } from "react-dom"
 import { Check, Copy, Phone, X } from "lucide-react"
 import QRCode from "qrcode"
 import { telNumber } from "@/lib/phone"
@@ -61,12 +62,13 @@ export function CallButton({ phone, name, className, children, labels = ENGLISH,
 function CallQr({ tel, phone, title, labels, onClose }: { tel: string; phone: string; title: string; labels: CallLabels; onClose: () => void }) {
   const [image, setImage] = useState("")
   const [copied, setCopied] = useState(false)
+  const [qrError, setQrError] = useState("")
   useEffect(() => {
     let alive = true
     // Always dark on white so any phone camera can read it, in light or dark mode.
     QRCode.toDataURL(tel, { margin: 1, width: 240, errorCorrectionLevel: "M", color: { dark: "#111111", light: "#ffffff" } })
       .then((url) => { if (alive) setImage(url) })
-      .catch(() => {})
+      .catch((error: unknown) => { if (alive) setQrError(error instanceof Error ? error.message : "Unable to generate QR code.") })
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose()
     window.addEventListener("keydown", onKey)
     return () => { alive = false; window.removeEventListener("keydown", onKey) }
@@ -80,7 +82,7 @@ function CallQr({ tel, phone, title, labels, onClose }: { tel: string; phone: st
       // clipboard blocked: the number is shown on screen anyway
     }
   }
-  return (
+  return createPortal((
     <div className="fixed inset-0 z-[90] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={title}>
       <button type="button" aria-label={labels.close} className="absolute inset-0 bg-black/55" onClick={onClose} />
       <div className="ab-pop relative w-full max-w-sm rounded-2xl border border-ab-border bg-ab-card p-6 text-center shadow-2xl">
@@ -90,7 +92,7 @@ function CallQr({ tel, phone, title, labels, onClose }: { tel: string; phone: st
         <h2 className="text-lg font-bold text-ab-text">{title}</h2>
         <p className="mt-0.5 text-sm font-semibold tabular-nums text-ab-muted">{phone}</p>
         <div className="mx-auto mt-4 flex h-[240px] w-[240px] items-center justify-center rounded-xl bg-white p-2">
-          {image ? <img src={image} alt={`QR code for ${phone}`} width={224} height={224} /> : <span className="ab-skeleton h-full w-full rounded-lg" />}
+          {image ? <img src={image} alt={`QR code for ${phone}`} width={224} height={224} /> : qrError ? <p role="alert" className="p-4 text-sm text-ab-danger">{qrError}</p> : <span className="ab-skeleton h-full w-full rounded-lg" />}
         </div>
         <p className="mt-4 text-sm text-ab-muted">{labels.scan}</p>
         <div className="mt-5 flex flex-wrap justify-center gap-2">
@@ -104,5 +106,5 @@ function CallQr({ tel, phone, title, labels, onClose }: { tel: string; phone: st
         </div>
       </div>
     </div>
-  )
+  ), document.body)
 }
