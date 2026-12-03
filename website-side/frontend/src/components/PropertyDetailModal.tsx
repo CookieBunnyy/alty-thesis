@@ -4,7 +4,6 @@ import type { PropertyDetailModalProps, NearbyEstablishmentsMap, LocationPoint }
 
 import { PropertyImageGallery } from '@/components/property-detail-modal/PropertyImageGaller';
 import { PropertyPricingGrid } from '@/components/property-detail-modal/PropertyPricingGrid';
-import { PropertyComputation } from '@/components/property-detail-modal/PropertyComputation';
 import { PropertyFeatures } from '@/components/property-detail-modal/PropertyFeatures';
 import { PropertyAmenities } from '@/components/property-detail-modal/PropertyAmenities';
 import { PropertyNearby } from '@/components/property-detail-modal/PropertyNearby';
@@ -101,8 +100,6 @@ export const PropertyDetailModal: React.FC<ModalProps> = ({
             </div>
 
             <PropertyPricingGrid property={property} />
-
-            <PropertyComputation property={property} />
 
             {/* Commute & Route Convenience Score Container */}
             <CommuteCard

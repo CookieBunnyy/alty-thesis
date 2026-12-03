@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from "react"
 import { Link } from "@/components/Link"
 import { categoryLabel } from "@/lib/categories"
-import { BarList, Legend, StackedBarChart, TableToggle } from "./charts"
+import { Legend, StackedBarChart, TableToggle } from "./charts"
 import { peso, pesoShort } from "./format"
 import { InsightPanel, type Insight } from "./Insights"
 import { Badge, DataTable, LoadState, PageHeader, Section, Select, Tiles, type Column } from "./ui"
@@ -31,7 +31,7 @@ const count = (v: number) => String(Math.round(v))
 export function AnalyticsPage() {
   const { api } = useStaffAuth()
   const [months, setMonths] = useState("12")
-  const [segmentMeasure, setSegmentMeasure] = useState<"transactions" | "revenue">("transactions")
+  const [breakdownBy, setBreakdownBy] = useState<"category" | "area">("category")
   const [activityTable, setActivityTable] = useState(false)
   const [revenueTable, setRevenueTable] = useState(false)
   const load = useCallback(() => api<Data>(`/intelligence/analytics?months=${months}`), [api, months])
@@ -98,17 +98,63 @@ export function AnalyticsPage() {
             </Section>
           </div>
 
-          <div className="grid gap-5 lg:grid-cols-2">
-            <Section title="By property type" action={<Select label="Measure" value={segmentMeasure} onChange={(v) => setSegmentMeasure(v as "transactions" | "revenue")} options={[{ value: "transactions", label: "Transactions" }, { value: "revenue", label: "Revenue" }]} />}>
-              <BarList empty="No recorded activity yet." format={segmentMeasure === "revenue" ? pesoShort : count}
-                rows={data.breakdown.by_category.map((g) => ({ name: t(g.name), value: g[segmentMeasure], note: t("{l} listings · {a} available · {r} reservations · {s} sales", { l: g.listings ?? 0, a: g.available ?? 0, r: g.reservations, s: g.sales }) }))} />
-            </Section>
-            <Section title="By agent base location">
-              <BarList empty="No recorded activity yet." format={segmentMeasure === "revenue" ? pesoShort : count}
-                rows={data.breakdown.by_area.map((g) => ({ name: t(g.name), value: g[segmentMeasure], note: `${t("{r} reservations · {s} sales", { r: g.reservations, s: g.sales })} · ${peso(g.revenue)}` }))} />
-              <p className="mt-3 text-xs text-ab-faint">{t(data.breakdown.area_basis)}</p>
-            </Section>
-          </div>
+          <Section
+            title="Performance breakdown"
+            action={
+              <Select
+                label="Break down by"
+                value={breakdownBy}
+                onChange={(value) => setBreakdownBy(value as "category" | "area")}
+                options={[
+                  { value: "category", label: "By property type" },
+                  { value: "area", label: "By agent base location" },
+                ]}
+              />
+            }
+          >
+            <div className="ab-table-scroll rounded-xl border border-ab-border">
+              <table className="w-full min-w-[760px] text-left text-sm">
+                <thead className="text-[11px] uppercase tracking-wide text-ab-faint">
+                  <tr className="border-b border-ab-border">
+                    <th className="px-3 py-3 font-semibold">{t(breakdownBy === "category" ? "Property type" : "Agent base location")}</th>
+                    {breakdownBy === "category" && (
+                      <>
+                        <th className="px-3 py-3 text-right font-semibold">{t("Listings")}</th>
+                        <th className="px-3 py-3 text-right font-semibold">{t("Available")}</th>
+                      </>
+                    )}
+                    <th className="px-3 py-3 text-right font-semibold">{t("Transactions")}</th>
+                    <th className="px-3 py-3 text-right font-semibold">{t("Reservations")}</th>
+                    <th className="px-3 py-3 text-right font-semibold">{t("Sales")}</th>
+                    <th className="px-3 py-3 text-right font-semibold">{t("Cancelled")}</th>
+                    <th className="px-3 py-3 text-right font-semibold">{t("Revenue")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(breakdownBy === "category" ? data.breakdown.by_category : data.breakdown.by_area).map((group) => (
+                    <tr key={group.name} className="border-b border-ab-border last:border-0">
+                      <td className="px-3 py-3 font-medium">{t(group.name)}</td>
+                      {breakdownBy === "category" && (
+                        <>
+                          <td className="px-3 py-3 text-right tabular-nums">{group.listings ?? 0}</td>
+                          <td className="px-3 py-3 text-right tabular-nums">{group.available ?? 0}</td>
+                        </>
+                      )}
+                      <td className="px-3 py-3 text-right tabular-nums">{count(group.transactions)}</td>
+                      <td className="px-3 py-3 text-right tabular-nums">{count(group.reservations)}</td>
+                      <td className="px-3 py-3 text-right tabular-nums">{count(group.sales)}</td>
+                      <td className="px-3 py-3 text-right tabular-nums">{count(group.cancelled)}</td>
+                      <td className="px-3 py-3 text-right tabular-nums">{pesoShort(group.revenue)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {(breakdownBy === "category" ? data.breakdown.by_category : data.breakdown.by_area).length === 0 && (
+                <p className="p-6 text-center text-sm text-ab-muted">{t("No recorded activity yet.")}</p>
+              )}
+            </div>
+            {breakdownBy === "area" && <p className="mt-3 text-xs text-ab-faint">{t(data.breakdown.area_basis)}</p>}
+          </Section>
 
           <InsightPanel insights={data.insights} empty={t("No analysis items right now.")} />
 
