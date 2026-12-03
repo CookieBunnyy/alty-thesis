@@ -157,6 +157,11 @@ class PropertyListing(Base):
         return [m.id for m in self.uploaded_media
                 if m.quality_status in ("GOOD", "ACCEPTABLE") and m.media_kind in ("PHOTO", "PERSPECTIVE")]
 
+    @property
+    def video_ids(self) -> list[int]:
+        """Uploaded property videos, shown on the public listing."""
+        return [m.id for m in self.uploaded_media if m.media_kind == "VIDEO"]
+
     status: Mapped[str] = mapped_column(
         String(20),
         default="AVAILABLE",

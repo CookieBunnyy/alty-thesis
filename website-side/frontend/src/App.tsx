@@ -28,7 +28,7 @@ import { CHAT_API_URL, publicUrl } from "./config"
 import { useTheme } from "./hooks/useTheme"
 import { DEFAULT_RADIUS_KM, RADIUS_OPTIONS_KM, kmBetween, loadWorkplace, saveWorkplace as saveWorkplaceSession } from "./lib/workplace"
 import { loadChatSession, saveChatSession } from "./lib/chatSession"
-import { PUBLIC_PROPERTIES_URL, isAvailable, sortByAvailability } from "./lib/properties"
+import { PUBLIC_PROPERTIES_URL, isAvailable } from "./lib/properties"
 import { categoryCounts, categoryLabel, categoryOf } from "./lib/categories"
 import { navigate, useLocation } from "./lib/router"
 import { RowSkeleton } from "./components/Skeleton"
@@ -128,9 +128,10 @@ export default function App() {
     return distances
   }, [activeProperties, workplaceLocation])
   const scopedProperties = useMemo(() => {
-    if (!availableOnly) return activeProperties
+    const available = activeProperties.filter(isAvailable)
+    if (!availableOnly) return available
     const km = (property: Property) => distanceFromWork.get(String(property.listing_id)) ?? Infinity
-    return activeProperties.filter((property) => isAvailable(property) && km(property) <= radiusKm).sort((a, b) => km(a) - km(b))
+    return available.filter((property) => km(property) <= radiusKm).sort((a, b) => km(a) - km(b))
   }, [activeProperties, availableOnly, distanceFromWork, radiusKm])
   const widerRadius = RADIUS_OPTIONS_KM.find((option) => option > radiusKm)
 
@@ -148,7 +149,7 @@ export default function App() {
     [scopedProperties, activeFilter, searchTerm]
   )
 
-  const hasActiveProperties = activeProperties.length > 0
+  const hasActiveProperties = activeProperties.some(isAvailable)
   const hasPropertyResults = filteredProperties.length > 0
 
   useEffect(() => {
@@ -218,10 +219,10 @@ export default function App() {
         if (Array.isArray(data)) {
           const restored = keepRecommendations ? loadChatSession()?.recommendations : null
           if (restored?.length) {
-            setActiveProperties(restored) // the assistant's picks from before leaving the map
+            setActiveProperties(restored.filter(isAvailable)) // the assistant's picks from before leaving the map
             setIsShowingRecommendations(true)
           } else {
-            setActiveProperties(sortByAvailability(data))
+            setActiveProperties(data.filter(isAvailable))
             setIsShowingRecommendations(false)
           }
         }

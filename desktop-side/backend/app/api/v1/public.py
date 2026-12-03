@@ -30,6 +30,7 @@ from app.models.media import PropertyMedia
 from app.models.property_listing import PropertyListing
 from app.models.user import User
 from app.services.document_storage import StorageError, read_file
+from app.services.media_response import media_response
 from app.services.accreditation import marketable_clause, marketing_of
 
 router = APIRouter(prefix="/public", tags=["Public website"])
@@ -89,6 +90,22 @@ def _media_urls(db: Session, listing_ids: list[int]) -> dict[int, list[str]]:
     return urls
 
 
+def _video_urls(db: Session, listing_ids: list[int]) -> dict[int, list[str]]:
+    """Public video URLs for each listing."""
+    if not listing_ids:
+        return {}
+    rows = db.execute(
+        select(PropertyMedia.listing_id, PropertyMedia.id)
+        .where(PropertyMedia.listing_id.in_(listing_ids), PropertyMedia.media_kind == "VIDEO",
+               PropertyMedia.quality_status == "NOT_APPLICABLE")
+        .order_by(PropertyMedia.created_at)
+    ).all()
+    urls: dict[int, list[str]] = defaultdict(list)
+    for listing_id, media_id in rows:
+        urls[listing_id].append(f"/api/v1/public/media/{media_id}")
+    return urls
+
+
 def _labelled_media(db: Session, listing_ids: list[int]) -> dict[int, dict[str, list[dict]]]:
     """Floor plans and amenity pictures from the developer, with their
     captions, per listing (quality-checked ones only)."""
@@ -107,7 +124,9 @@ def _labelled_media(db: Session, listing_ids: list[int]) -> dict[int, dict[str, 
     return result
 
 
-def _public_listing(listing: PropertyListing, media: list[str], labelled: dict | None = None) -> dict:
+def _public_listing(
+    listing: PropertyListing, media: list[str], videos: list[str], labelled: dict | None = None,
+) -> dict:
     number = lambda value: float(value) if value is not None else None  # noqa: E731
     from sqlalchemy.orm import object_session
 
@@ -130,6 +149,7 @@ def _public_listing(listing: PropertyListing, media: list[str], labelled: dict |
         "lng": number(listing.lng),
         "photos": list(listing.photos or []),
         "media": media,
+        "videos": videos,
         "floor_plans": (labelled or {}).get("floor_plans", []),
         "amenity_media": (labelled or {}).get("amenity_media", []),
         "amenity_list": listing.amenity_list,
@@ -189,8 +209,9 @@ def list_public_properties(status: str = "AVAILABLE", mapped_only: bool = False,
         statement = statement.where(PropertyListing.lat.is_not(None), PropertyListing.lng.is_not(None))
     listings = db.execute(statement.order_by(PropertyListing.listing_id)).scalars().all()
     ids = [listing.listing_id for listing in listings]
-    media, labelled = _media_urls(db, ids), _labelled_media(db, ids)
-    return [_public_listing(listing, media.get(listing.listing_id, []), labelled[listing.listing_id])
+    media, videos, labelled = _media_urls(db, ids), _video_urls(db, ids), _labelled_media(db, ids)
+    return [_public_listing(listing, media.get(listing.listing_id, []), videos.get(listing.listing_id, []),
+                            labelled[listing.listing_id])
             for listing in listings]
 
 
@@ -200,6 +221,7 @@ def get_public_property(listing_id: int, db: Session = Depends(get_db)):
     if not _is_public(listing):
         raise HTTPException(status_code=404, detail="Property not found")
     return _public_listing(listing, _media_urls(db, [listing_id]).get(listing_id, []),
+                           _video_urls(db, [listing_id]).get(listing_id, []),
                            _labelled_media(db, [listing_id])[listing_id])
 
 
@@ -267,6 +289,7 @@ def public_home(db: Session = Depends(get_db)):
         .limit(6)
     ).scalars().all()
     media = _media_urls(db, [listing.listing_id for listing in featured])
+    videos = _video_urls(db, [listing.listing_id for listing in featured])
     labelled = _labelled_media(db, [listing.listing_id for listing in featured])
     categories = db.execute(
         select(PropertyListing.category, func.count())
@@ -285,6 +308,7 @@ def public_home(db: Session = Depends(get_db)):
             "client_reviews": review_service.overall_stats(db),
         },
         "featured_properties": [_public_listing(listing, media.get(listing.listing_id, []),
+                                                videos.get(listing.listing_id, []),
                                                 labelled[listing.listing_id]) for listing in featured],
         "categories": [{"category": name or "Other", "count": count} for name, count in categories],
         "agents": [_public_agent(agent, stats) for agent in agents[:6]],
@@ -418,14 +442,19 @@ def get_agent_photo(agent_id: str, db: Session = Depends(get_db)):
 
 
 @router.get("/media/{media_id}")
-def get_public_media(media_id: int, db: Session = Depends(get_db)):
+def get_public_media(media_id: int, request: Request, db: Session = Depends(get_db)):
     media = db.get(PropertyMedia, media_id)
     listing = db.get(PropertyListing, media.listing_id) if media else None
-    if media is None or media.quality_status not in MEDIA_OK or not _is_public(listing):
+    allowed_quality = media is not None and (
+        media.quality_status in MEDIA_OK
+        or media.media_kind == "VIDEO" and media.quality_status == "NOT_APPLICABLE"
+    )
+    if media is None or not allowed_quality or not _is_public(listing):
         raise HTTPException(status_code=404, detail="Media not found")
     try:
         content = read_file(media.storage_bucket, media.storage_path)
     except StorageError as exc:
         raise HTTPException(status_code=502, detail="Media unavailable") from exc
-    return Response(content=content, media_type=media.mime_type,
-                    headers={"Cache-Control": "public, max-age=300", "X-Content-Type-Options": "nosniff"})
+    response = media_response(content, media.mime_type, request.headers.get("range"))
+    response.headers["Cache-Control"] = "public, max-age=300"
+    return response

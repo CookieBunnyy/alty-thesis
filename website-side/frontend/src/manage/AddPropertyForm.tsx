@@ -1,7 +1,7 @@
 // Add a property (Administrator or seller), or let a seller finish the
 // property they added until it is approved. Step 1: the details, starting
-// with the developer the property belongs to. Step 2: photos, floor plans and
-// amenity pictures, each checked for quality as it is uploaded.
+// with the developer the property belongs to. Step 2: photos, videos, floor
+// plans and amenity pictures.
 import { useCallback, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { Building2, Check, FileText, LoaderCircle, MapPin, PencilRuler, X } from "lucide-react"
 import { Link } from "@/components/Link"
@@ -188,7 +188,7 @@ export function AddPropertyForm({ listing, onClose, onSaved }: { listing?: Draft
         const created = await api<Listing>("/property-listings", { method: "POST", body: JSON.stringify(body) })
         setSavedId(created.listing_id)
         setSaved(created)
-        toast(t("Property added. Now add its photos, floor plans and amenities."))
+        toast(t("Property added. Now add its photos, videos, floor plans and amenities."))
         onSaved(created.listing_id)
         setStep("images")
       }
@@ -211,7 +211,7 @@ export function AddPropertyForm({ listing, onClose, onSaved }: { listing?: Draft
               <li key={key} aria-current={step === key ? "step" : undefined}
                 className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 ${step === key ? "bg-ab-accent text-ab-ink" : "bg-ab-card-2 text-ab-muted"}`}>
                 {index === 0 && step === "images" ? <Check className="h-3.5 w-3.5" /> : <span>{index + 1}</span>}
-                {t(key === "details" ? "Details" : "Photos, floor plans & amenities")}
+                {t(key === "details" ? "Details" : "Photos, videos, floor plans & amenities")}
               </li>
             ))}
           </ol>
@@ -323,8 +323,8 @@ export function AddPropertyForm({ listing, onClose, onSaved }: { listing?: Draft
           {step === "details" ? (
             <>
               <Button onClick={onClose} disabled={busy}>{t("Cancel")}</Button>
-              {listing && <Button onClick={() => setStep("images")} disabled={busy}>{t("Skip to images")}</Button>}
-              <Button type="submit" variant="primary" disabled={busy}>{busy && <LoaderCircle className="h-4 w-4 animate-spin" />} {t(listing ? "Save and continue" : "Save and add images")}</Button>
+              {listing && <Button onClick={() => setStep("images")} disabled={busy}>{t("Skip to media")}</Button>}
+              <Button type="submit" variant="primary" disabled={busy}>{busy && <LoaderCircle className="h-4 w-4 animate-spin" />} {t(listing ? "Save and continue" : "Save and add media")}</Button>
             </>
           ) : (
             <>

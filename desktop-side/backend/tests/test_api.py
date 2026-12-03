@@ -219,6 +219,30 @@ def test_media_quality_analysis(api, admin, db):
     managed = api.get(f"/api/v1/property-listings/{listing.listing_id}", headers=admin).json()
     assert managed["media_ids"] == [sharp["id"]]
 
+    mp4 = b"\x00\x00\x00\x18ftypisom\x00\x00\x02\x00isomiso2"
+    video_response = api.post(
+        path, headers=admin, data={"kind": "VIDEO"},
+        files={"file": ("tour.mp4", mp4, "video/mp4")},
+    )
+    assert video_response.status_code == 201
+    video = video_response.json()
+    assert video["media_kind"] == "VIDEO"
+    assert video["mime_type"] == "video/mp4"
+    assert video["quality_status"] == "NOT_APPLICABLE"
+    assert api.post(
+        path, headers=admin, data={"kind": "VIDEO"},
+        files={"file": ("invalid.mp4", b"not a video", "video/mp4")},
+    ).status_code == 415
+
+    public = api.get("/api/v1/public/properties").json()[0]
+    assert public["videos"] == [f"/api/v1/public/media/{video['id']}"]
+    streamed = api.get(public["videos"][0], headers={"Range": "bytes=4-7"})
+    assert streamed.status_code == 206
+    assert streamed.content == b"ftyp"
+    assert streamed.headers["content-range"] == f"bytes 4-7/{len(mp4)}"
+    managed = api.get(f"/api/v1/property-listings/{listing.listing_id}", headers=admin).json()
+    assert managed["video_ids"] == [video["id"]]
+
 
 def test_global_search_spans_entities(api, admin, agents):
     upload(api, admin, "property.docx", build.docx(build.PROPERTY_LINES))

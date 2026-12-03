@@ -1,9 +1,8 @@
 import { API_URL } from "@/config"
 import type { Property } from "@/types"
 
-// Every listing the public may see: available ones plus reserved and sold
-// (shown with their status badge). The API's default is AVAILABLE only.
-export const PUBLIC_PROPERTIES_URL = `${API_URL}/api/v1/public/properties?status=AVAILABLE,RESERVED,SOLD`
+// Public discovery only includes listings that can still be purchased.
+export const PUBLIC_PROPERTIES_URL = `${API_URL}/api/v1/public/properties?status=AVAILABLE`
 
 export const isAvailable = (property: Property) => String(property.status ?? "AVAILABLE").toUpperCase() === "AVAILABLE"
 

@@ -7,7 +7,7 @@ from app.core.database import Base
 
 
 class PropertyMedia(Base):
-    """An uploaded property image with its OpenCV quality analysis."""
+    """An uploaded property image or video, with image quality analysis when applicable."""
 
     __tablename__ = "property_media"
 

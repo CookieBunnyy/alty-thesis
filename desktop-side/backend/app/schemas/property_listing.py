@@ -104,6 +104,7 @@ class PropertyListingResponse(BaseModel):
     boundary: dict | None = None
     boundary_measurements: dict | None = None
     media_ids: list[int] = Field(default_factory=list)
+    video_ids: list[int] = Field(default_factory=list)
     branch_id: int | None = None
     project_name: str | None = None
     floor_area_sqm: float | None = None

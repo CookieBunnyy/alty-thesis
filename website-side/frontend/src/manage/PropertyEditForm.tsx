@@ -43,6 +43,7 @@ export type Listing = {
   photos: string[] | null
   /** Photos uploaded in Digital Preview that passed the quality check. */
   media_ids?: number[]
+  video_ids?: number[]
   amenity_list: string[] | Record<string, unknown> | null
   other_amenities?: string | null
   nearby_places: unknown
@@ -257,7 +258,7 @@ export function PropertyEditForm({ listing, partners, onClose, onSaved }: {
             other={form.other_amenities} onOtherChange={(text) => set("other_amenities", text)} category={form.category} />
           <Field label="Description" wide><textarea className={`${field} min-h-24`} value={form.details} onChange={(e) => set("details", e.target.value)} /></Field>
           <fieldset className="sm:col-span-2">
-            <legend className="text-sm font-medium">{t("Photos, floor plans & amenities")}</legend>
+            <legend className="text-sm font-medium">{t("Photos, videos, floor plans & amenities")}</legend>
             <div className="mt-2">
               <ListingImages listingId={listing.listing_id} editable />
             </div>

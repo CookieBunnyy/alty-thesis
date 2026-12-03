@@ -5,8 +5,9 @@ manages the images of the listings assigned to them."""
 
 import hashlib
 import uuid
+from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
@@ -30,10 +31,25 @@ from app.services.document_storage import (
     store_file,
 )
 from app.services.media_analysis import THRESHOLDS, analyze_image
+from app.services.media_response import media_response
 
 router = APIRouter(prefix="/media", tags=["Media"])
-KINDS = ("PHOTO", "PERSPECTIVE", "FLOOR_PLAN", "AMENITY")
-KIND_PATTERN = "^(PHOTO|PERSPECTIVE|FLOOR_PLAN|AMENITY)$"
+KINDS = ("PHOTO", "PERSPECTIVE", "FLOOR_PLAN", "AMENITY", "VIDEO")
+KIND_PATTERN = "^(PHOTO|PERSPECTIVE|FLOOR_PLAN|AMENITY|VIDEO)$"
+VIDEO_TYPES = {
+    ".mp4": (b"ftyp", "video/mp4"),
+    ".webm": (b"\x1a\x45\xdf\xa3", "video/webm"),
+}
+
+
+def _detect_video_type(filename: str, content: bytes) -> tuple[str, str] | None:
+    extension = Path(filename).suffix.casefold()
+    expected = VIDEO_TYPES.get(extension)
+    if expected is None:
+        return None
+    signature, mime_type = expected
+    valid = content[4:8] == signature if extension == ".mp4" else content.startswith(signature)
+    return (extension, mime_type) if valid else None
 
 
 def _may_manage(db: Session, user: User, listing_id: int) -> None:
@@ -127,40 +143,54 @@ def upload_media(listing_id: int, file: UploadFile = File(...),
         raise HTTPException(status_code=400, detail="The selected file is empty")
     if len(content) > settings.MAX_UPLOAD_MB * 1024 * 1024:
         raise HTTPException(status_code=413, detail=f"Files must be {settings.MAX_UPLOAD_MB} MB or smaller")
-    try:
-        kind = detect_file_kind(name, content)
-    except UnsupportedFileError as exc:
-        raise HTTPException(status_code=415, detail=str(exc)) from exc
-    if kind.source_format != "IMAGE":
-        raise HTTPException(status_code=415, detail="Property media must be an image")
+    if media_kind == "VIDEO":
+        video_type = _detect_video_type(name, content)
+        if video_type is None:
+            raise HTTPException(status_code=415, detail="Upload a valid MP4 or WebM video")
+        extension, mime_type = video_type
+        image_report = None
+    else:
+        try:
+            kind = detect_file_kind(name, content)
+        except UnsupportedFileError as exc:
+            raise HTTPException(status_code=415, detail=str(exc)) from exc
+        if kind.source_format != "IMAGE":
+            raise HTTPException(status_code=415, detail="Property media must be an image")
+        extension, mime_type = kind.extension, kind.mime_type
+        image_report = analyze_image(content, media_kind)
 
     file_hash = hashlib.sha256(content).hexdigest()
     existing = db.execute(select(PropertyMedia).where(
         PropertyMedia.listing_id == listing_id, PropertyMedia.file_hash == file_hash
     )).scalar_one_or_none()
     if existing:
-        raise HTTPException(status_code=409, detail={"message": "This image is already attached",
+        raise HTTPException(status_code=409, detail={"message": "This file is already attached",
                                                      "existing": jsonable_encoder(_serialize(existing))})
 
-    report = analyze_image(content, media_kind)
-    storage_path = f"property-{listing_id}/{uuid.uuid4().hex}{kind.extension}"
+    storage_path = f"property-{listing_id}/{uuid.uuid4().hex}{extension}"
     try:
-        bucket = store_file("media", storage_path, content, kind.mime_type)
+        bucket = store_file("media", storage_path, content, mime_type)
     except StorageError as exc:
-        raise HTTPException(status_code=502, detail={"message": "The image could not be stored",
+        raise HTTPException(status_code=502, detail={"message": "The media could not be stored",
                                                      "stage": "STORAGE", "reason": str(exc)}) from exc
     media = PropertyMedia(
-        listing_id=listing_id, file_name=name or f"image{kind.extension}", storage_path=storage_path,
-        storage_bucket=bucket, mime_type=kind.mime_type, file_size=len(content), file_hash=file_hash,
-        width=report.width, height=report.height, orientation=report.orientation,
-        blur_score=report.blur_score, brightness=report.brightness, contrast=report.contrast,
-        quality_status=report.status, quality_issues=report.issues, uploaded_by=actor.id, media_kind=media_kind, caption=caption,
+        listing_id=listing_id, file_name=name or f"media{extension}", storage_path=storage_path,
+        storage_bucket=bucket, mime_type=mime_type, file_size=len(content), file_hash=file_hash,
+        width=image_report.width if image_report else None,
+        height=image_report.height if image_report else None,
+        orientation=image_report.orientation if image_report else None,
+        blur_score=image_report.blur_score if image_report else None,
+        brightness=image_report.brightness if image_report else None,
+        contrast=image_report.contrast if image_report else None,
+        quality_status=image_report.status if image_report else "NOT_APPLICABLE",
+        quality_issues=image_report.issues if image_report else [],
+        uploaded_by=actor.id, media_kind=media_kind, caption=caption,
     )
     db.add(media)
     db.flush()
     record_audit(db, "MEDIA_UPLOADED", actor=actor, entity_type="property_media", entity_id=media.id,
-                 details={"listing_id": listing_id, "kind": media_kind, "quality_status": report.status,
-                          "issues": report.issues})
+                 details={"listing_id": listing_id, "kind": media_kind,
+                          "quality_status": media.quality_status, "issues": media.quality_issues})
     db.commit()
     db.refresh(media)
     return _serialize(media)
@@ -194,7 +224,8 @@ def edit_media(media_id: int, payload: MediaEdit, db: Session = Depends(get_db),
 
 
 @router.get("/{media_id}/file")
-def get_media_file(media_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+def get_media_file(media_id: int, request: Request, db: Session = Depends(get_db),
+                   user: User = Depends(get_current_user)):
     media = db.get(PropertyMedia, media_id)
     if media is None:
         raise HTTPException(status_code=404, detail="Media not found")
@@ -203,8 +234,7 @@ def get_media_file(media_id: int, db: Session = Depends(get_db), user: User = De
         content = read_file(media.storage_bucket, media.storage_path)
     except StorageError as exc:
         raise HTTPException(status_code=502, detail="The media file is currently unavailable") from exc
-    return Response(content=content, media_type=media.mime_type,
-                    headers={"X-Content-Type-Options": "nosniff"})
+    return media_response(content, media.mime_type, request.headers.get("range"))
 
 
 @router.delete("/{media_id}", status_code=204)

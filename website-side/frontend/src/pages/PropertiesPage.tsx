@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { ChevronLeft, ChevronRight, MapPinned, RefreshCw, Search, SlidersHorizontal } from "lucide-react"
-import { PUBLIC_PROPERTIES_URL, availabilityRank, sortByAvailability } from "@/lib/properties"
+import { isAvailable, PUBLIC_PROPERTIES_URL } from "@/lib/properties"
 import { requestJson } from "@/lib/auth"
 import { Link } from "@/components/Link"
 import { navigate, useLocation } from "@/lib/router"
@@ -92,7 +92,7 @@ function Pagination({ page, pageCount, onChange }: { page: number; pageCount: nu
   )
 }
 
-/** All public listings (live data): available first, reserved and sold labelled. */
+/** Public listings that are still available to purchase. */
 export function PropertiesPage() {
   const { search } = useLocation()
   const [properties, setProperties] = useState<Property[] | null>(null)
@@ -105,7 +105,7 @@ export function PropertiesPage() {
   const load = useCallback(() => {
     requestJson<Property[]>(PUBLIC_PROPERTIES_URL)
       .then((data) => {
-        setProperties(sortByAvailability(data))
+        setProperties(data.filter(isAvailable))
         setError("")
       })
       .catch((loadError: Error) => setError(loadError.message))
@@ -138,11 +138,8 @@ export function PropertiesPage() {
     return (properties ?? [])
       .filter((p) => !category || categoryOf(p.category)?.key === category)
       .filter((p) => !needle || `${p.title} ${p.village_name ?? ""} ${p.category ?? ""}`.toLowerCase().includes(needle))
-      // Available listings first, then reserved, then sold; the chosen sort within each.
-      .sort((a, b) => availabilityRank(a) - availabilityRank(b) || SORTS[sort].fn(a, b))
+      .sort(SORTS[sort].fn)
   }, [properties, query, category, sort])
-  const availableCount = (properties ?? []).filter((p) => availabilityRank(p) === 0).length
-
   const pageCount = Math.max(1, Math.ceil(shown.length / PAGE_SIZE))
   const currentPage = Math.min(page, pageCount)
   const pageStart = (currentPage - 1) * PAGE_SIZE
@@ -162,7 +159,7 @@ export function PropertiesPage() {
             <h1 className="mt-1 text-3xl font-extrabold tracking-tight md:text-4xl">All properties</h1>
             <p className="mt-1 text-ab-muted">
               {properties
-                ? `Showing ${shown.length ? `${pageStart + 1}–${pageStart + pageItems.length}` : 0} of ${shown.length} listing${shown.length === 1 ? "" : "s"} · ${availableCount} available, others labelled reserved or sold`
+                ? `Showing ${shown.length ? `${pageStart + 1}–${pageStart + pageItems.length}` : 0} of ${shown.length} available listing${shown.length === 1 ? "" : "s"}`
                 : "Loading listings…"}
             </p>
           </div>

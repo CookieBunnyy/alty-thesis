@@ -9,6 +9,7 @@ import { SignInToContact } from './SignInToContact';
 import { RatingSummary } from './Stars';
 import { publicUrl } from '../config';
 import { formatKm, formatMinutes, trafficTileUrl } from '@/lib/mapApi';
+import { isAvailable } from '@/lib/properties';
 
 import markerIcon from 'leaflet/dist/images/marker-icon.png';
 import markerShadow from 'leaflet/dist/images/marker-shadow.png';
@@ -84,7 +85,6 @@ const shortPrice = (value: number | null | undefined) => {
 };
 
 // Property pin: a price chip, highlighted when selected (styles in index.css).
-// Reserved / sold listings stay on the map, muted and labelled with their status.
 const propertyPin = (price: number, selected: boolean, status?: string) => {
   const state = String(status ?? 'AVAILABLE').toUpperCase();
   const tag = state === 'AVAILABLE' ? '' : `<em class="ab-pin-status">${state === 'SOLD' ? 'Sold' : 'Reserved'}</em>`;
@@ -549,7 +549,8 @@ export const PropertyMap: React.FC<MapProps> = ({
   sellers = null,
   onCloseSellers,
 }) => {
-  const validProperties = properties.filter((p) => p.lat !== null && p.lng !== null);
+  const availableProperties = useMemo(() => properties.filter(isAvailable), [properties]);
+  const validProperties = availableProperties.filter((p) => p.lat !== null && p.lng !== null);
   const [initialCenter] = useState<[number, number]>(() =>
     lockToAreas
       ? LOCKED_CENTER
@@ -561,18 +562,18 @@ export const PropertyMap: React.FC<MapProps> = ({
   // Locked map: only the areas with Abellar listings are lit; a visitor
   // chooses one to see its property pins (selecting a property opens its area).
   const areas = useMemo(
-    () => (lockToAreas ? groupIntoAreas(properties) : []),
-    [lockToAreas, properties],
+    () => (lockToAreas ? groupIntoAreas(availableProperties) : []),
+    [availableProperties, lockToAreas],
   );
   const coverageBounds = useMemo(() => {
     const points = lockToAreas
       ? areas.flatMap((area) => area.bounds)
-      : properties.filter((property) => property.lat != null && property.lng != null)
+      : availableProperties.filter((property) => property.lat != null && property.lng != null)
           .map((property) => [property.lat!, property.lng!] as [number, number]);
     if (!points.length) return null;
     if (points.length === 1) return L.latLngBounds(circleBounds({ lat: points[0][0], lng: points[0][1] }, 15_000)).pad(0.1);
     return L.latLngBounds(points).pad(0.25);
-  }, [areas, lockToAreas, properties]);
+  }, [areas, availableProperties, lockToAreas]);
   const [hoveredPropertyId, setHoveredPropertyId] = useState<Property["listing_id"] | null>(null);
   const [chosenAreaId, setChosenAreaId] = useState<string | null>(null);
   const selectedArea = selectedProperty
@@ -767,7 +768,11 @@ export const PropertyMap: React.FC<MapProps> = ({
         zoomControl={false}
         attributionControl={SHOW_MAP_ATTRIBUTION}
         className="z-0 h-full w-full rounded-xl"
-        {...(coverageBounds ? { maxBounds: coverageBounds, maxBoundsViscosity: 0.9 } : {})}
+        {...(lockToAreas
+          ? { maxBounds: PHILIPPINES_BOUNDS, maxBoundsViscosity: 1 }
+          : coverageBounds
+            ? { maxBounds: coverageBounds, maxBoundsViscosity: 0.9 }
+            : {})}
       >
         {/* OpenStreetMap tiles; darkened in CSS (.ab-dark-tiles) for the dark
             theme, shown as-is for the light theme. Keyed so the class swaps. */}

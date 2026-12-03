@@ -38,6 +38,10 @@ function listingPhotos(listing: Listing): string[] {
   return [...(listing.photos ?? []), ...(listing.media_ids ?? []).map((id) => `media:${id}`)]
 }
 
+function listingVideos(listing: Listing): string[] {
+  return (listing.video_ids ?? []).map((id) => `media:${id}`)
+}
+
 function ListingPhoto({ src, alt = "", className }: { src: string; alt?: string; className: string }) {
   const media = src.startsWith("media:") ? `/media/${src.slice(6)}/file` : null
   const { url } = useBlobUrl(media)
@@ -46,6 +50,12 @@ function ListingPhoto({ src, alt = "", className }: { src: string; alt?: string;
   return shown && broken !== shown
     ? <img src={shown} alt={alt} loading="lazy" onError={() => setBroken(shown)} className={className} />
     : <span className={`${className} block bg-ab-card-2`} aria-hidden />
+}
+
+function ListingVideo({ src, title }: { src: string; title: string }) {
+  const media = src.startsWith("media:") ? `/media/${src.slice(6)}/file` : null
+  const { url } = useBlobUrl(media)
+  return url ? <video src={url} controls playsInline preload="metadata" aria-label={title} className="aspect-video w-full rounded-2xl bg-black" /> : null
 }
 
 const STATUSES = ["AVAILABLE", "RESERVED", "SOLD", "ON_HOLD", "UNAVAILABLE"]
@@ -186,6 +196,7 @@ function PropertyDrawer({ listing, partners, onClose, onSaved, onDeleted }: {
     ? Object.entries(listing.nearby_establishments as Record<string, { name?: string; distance_km?: number }[]>)
     : []
   const photos = listingPhotos(listing)
+  const videos = listingVideos(listing)
   const features = ([["Balcony", listing.has_balcony], ["Kitchen", listing.has_kitchen], ["Backyard", listing.has_backyard], ["Garage", listing.has_garage]] as const)
   const relatedClients = [...new Map((history.data?.transactions ?? []).map((tx) => [tx.client_id, tx.client_name])).entries()]
   const relatedAgents = [...new Map((history.data?.transactions ?? []).map((tx) => [tx.agent_id, tx.agent_name])).entries()]
@@ -216,6 +227,11 @@ function PropertyDrawer({ listing, partners, onClose, onSaved, onDeleted }: {
                   <ListingPhoto src={src} className="h-full w-full object-cover" />
                 </button>
               ))}
+            </div>
+          )}
+          {videos.length > 0 && (
+            <div className="space-y-2">
+              {videos.map((src) => <ListingVideo key={src} src={src} title={listing.title ?? t("Property video")} />)}
             </div>
           )}
         </div>

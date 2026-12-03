@@ -1,10 +1,7 @@
-// A listing's images, in three groups like a developer's flyer: property
-// photos, floor plans and amenities. Every upload is checked for quality
-// (resolution, sharpness, brightness, contrast); only images that pass are
-// shown on the website. Used when adding a property, in the property drawer
-// and in a seller's own listings.
+// Shared property media uploads for add/edit and seller listing flows.
+// Image uploads receive quality checks; videos are served without image analysis.
 import { useCallback, useRef, useState } from "react"
-import { CheckCircle2, ImagePlus, LoaderCircle, Pencil, ShieldAlert, Trash2, TriangleAlert } from "lucide-react"
+import { CheckCircle2, ImagePlus, LoaderCircle, Pencil, ShieldAlert, Trash2, TriangleAlert, Video } from "lucide-react"
 import { ApiError } from "@/lib/auth"
 import { statusLabel } from "./format"
 import { Confirm } from "./ui"
@@ -14,16 +11,18 @@ import { useApiData } from "./useApiData"
 import { useBlobUrl } from "./useBlobUrl"
 import { t } from "./i18n"
 
-export type ListingImage = {
+export type ListingMedia = {
   id: number; listing_id: number; file_name: string; media_kind: string; caption: string | null
   width: number | null; height: number | null; quality_status: string; quality_issues: string[] | null
 }
-type Group = "PHOTO" | "FLOOR_PLAN" | "AMENITY"
+type Group = "PHOTO" | "FLOOR_PLAN" | "AMENITY" | "VIDEO"
 
 const IMAGE_ACCEPT = ".png,.jpg,.jpeg,.webp,.tif,.tiff,.bmp"
-const passes = (image: ListingImage) => image.quality_status === "GOOD" || image.quality_status === "ACCEPTABLE"
+const VIDEO_ACCEPT = "video/mp4,video/webm,.mp4,.webm"
+const passes = (image: ListingMedia) => image.quality_status === "GOOD" || image.quality_status === "ACCEPTABLE"
 const GROUPS: { key: Group; title: string; hint: string; button: string }[] = [
   { key: "PHOTO", title: "Property photos", hint: "Photos of the unit, and the architect's perspectives from the developer.", button: "Add photos" },
+  { key: "VIDEO", title: "Property videos", hint: "Upload an MP4 or WebM video; the server's file-size limit applies.", button: "Add videos" },
   { key: "FLOOR_PLAN", title: "Floor plans", hint: "Floor plans from the developer (bare unit, turnover or suggested layout). Name each one.", button: "Add floor plans" },
   { key: "AMENITY", title: "Amenities", hint: "Pictures of the amenities from the developer's materials (pool, playground, clubhouse…). Name each one.", button: "Add amenity pictures" },
 ]
@@ -31,17 +30,17 @@ const GROUPS: { key: Group; title: string; hint: string; button: string }[] = [
 export function ListingImages({ listingId, editable }: { listingId: number; editable: boolean }) {
   const { api } = useStaffAuth()
   const toast = useToast()
-  const load = useCallback(() => api<ListingImage[]>(`/media?listing_id=${listingId}`), [api, listingId])
+  const load = useCallback(() => api<ListingMedia[]>(`/media?listing_id=${listingId}`), [api, listingId])
   const { data, error, loading, reload } = useApiData(load)
   const [busy, setBusy] = useState<Group | null>(null)
-  const [pending, setPending] = useState<{ group: Group; files: File[] } | null>(null)
-  const [results, setResults] = useState<ListingImage[]>([])
-  const [toDelete, setToDelete] = useState<ListingImage | null>(null)
+  const [pending, setPending] = useState<{ group: "FLOOR_PLAN" | "AMENITY"; files: File[] } | null>(null)
+  const [results, setResults] = useState<ListingMedia[]>([])
+  const [toDelete, setToDelete] = useState<ListingMedia | null>(null)
   const images = data ?? []
 
   const upload = async (group: Group, files: File[], captions: string[] = []) => {
     setBusy(group)
-    const done: ListingImage[] = []
+    const done: ListingMedia[] = []
     let failed = 0
     for (const [index, file] of files.entries()) {
       const body = new FormData()
@@ -49,7 +48,7 @@ export function ListingImages({ listingId, editable }: { listingId: number; edit
       body.append("kind", group)
       if (captions[index]?.trim()) body.append("caption", captions[index].trim())
       try {
-        done.push(await api<ListingImage>(`/media/properties/${listingId}`, { method: "POST", body }))
+        done.push(await api<ListingMedia>(`/media/properties/${listingId}`, { method: "POST", body }))
       } catch (uploadError) {
         failed += 1
         toast(`${file.name}: ${uploadError instanceof ApiError ? t(uploadError.message) : t("upload failed")}`, "error")
@@ -57,11 +56,14 @@ export function ListingImages({ listingId, editable }: { listingId: number; edit
     }
     setBusy(null)
     setPending(null)
-    setResults(done)
-    const poor = done.filter((image) => !passes(image)).length
-    if (done.length) {
-      toast(poor ? t("{n} uploaded · {poor} didn't pass the quality check and won't be shown", { n: done.length, poor })
-        : t("{n} uploaded · all passed the quality check", { n: done.length }), poor || failed ? "error" : "success")
+    const uploadedImages = done.filter((media) => media.media_kind !== "VIDEO")
+    const uploadedVideos = done.filter((media) => media.media_kind === "VIDEO").length
+    setResults(uploadedImages)
+    const poor = uploadedImages.filter((image) => !passes(image)).length
+    if (uploadedVideos) toast(t("{n} video(s) uploaded successfully.", { n: uploadedVideos }), "success")
+    if (uploadedImages.length) {
+      toast(poor ? t("{n} uploaded · {poor} didn't pass the quality check and won't be shown", { n: uploadedImages.length, poor })
+        : t("{n} uploaded · all passed the quality check", { n: uploadedImages.length }), poor || failed ? "error" : "success")
     }
     void reload()
   }
@@ -91,11 +93,15 @@ export function ListingImages({ listingId, editable }: { listingId: number; edit
                 <h3 id={`images-${group.key}`} className="text-sm font-bold">{t(group.title)} <span className="font-normal text-ab-faint">· {items.length}</span></h3>
                 <p className="text-xs text-ab-faint">{t(group.hint)}</p>
               </div>
-              {editable && <PickButton label={group.button} busy={busy === group.key}
-                onPick={(files) => (group.key === "PHOTO" ? void upload("PHOTO", files) : setPending({ group: group.key, files }))} />}
+              {editable && <PickButton label={group.button} busy={busy === group.key} video={group.key === "VIDEO"}
+                onPick={(files) => (group.key === "PHOTO" || group.key === "VIDEO" ? void upload(group.key, files) : setPending({ group: group.key, files }))} />}
             </div>
             {items.length === 0 ? (
               <p className="mt-2 rounded-xl border border-dashed border-ab-border px-3 py-4 text-center text-xs text-ab-faint">{t("None yet.")}</p>
+            ) : group.key === "VIDEO" ? (
+              <ul className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {items.map((video) => <VideoCard key={video.id} video={video} editable={editable} onDelete={() => setToDelete(video)} />)}
+              </ul>
             ) : group.key === "AMENITY" ? (
               <ul className="mt-2 grid grid-cols-2 gap-1 overflow-hidden rounded-xl sm:grid-cols-3">
                 {items.map((image) => <AmenityTile key={image.id} image={image} editable={editable} onDelete={() => setToDelete(image)} onChanged={reload} />)}
@@ -111,29 +117,29 @@ export function ListingImages({ listingId, editable }: { listingId: number; edit
       {pending && <CaptionDialog group={pending.group} files={pending.files} busy={busy === pending.group}
         onCancel={() => setPending(null)} onUpload={(captions) => void upload(pending.group, pending.files, captions)} />}
       {toDelete && (
-        <Confirm title="Remove image?" message={t("Remove “{name}”? It will no longer appear on the website.", { name: toDelete.caption || toDelete.file_name })}
+        <Confirm title="Remove media?" message={t("Remove “{name}”? It will no longer appear on the website.", { name: toDelete.caption || toDelete.file_name })}
           confirmLabel="Remove" onConfirm={() => void remove()} onCancel={() => setToDelete(null)} />
       )}
     </div>
   )
 }
 
-function PickButton({ label, busy, onPick }: { label: string; busy: boolean; onPick: (files: File[]) => void }) {
+function PickButton({ label, busy, video = false, onPick }: { label: string; busy: boolean; video?: boolean; onPick: (files: File[]) => void }) {
   const picker = useRef<HTMLInputElement | null>(null)
   return (
     <>
-      <input ref={picker} type="file" accept={IMAGE_ACCEPT} multiple className="sr-only" aria-label={t(label)}
+      <input ref={picker} type="file" accept={video ? VIDEO_ACCEPT : IMAGE_ACCEPT} multiple className="sr-only" aria-label={t(label)}
         onChange={(e) => { const files = [...(e.target.files ?? [])]; e.target.value = ""; if (files.length) onPick(files) }} />
       <button type="button" disabled={busy} onClick={() => picker.current?.click()}
         className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-ab-border-strong px-3 text-xs font-semibold hover:bg-ab-hover disabled:opacity-60">
-        {busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />} {t(label)}
+        {busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : video ? <Video className="h-4 w-4" /> : <ImagePlus className="h-4 w-4" />} {t(label)}
       </button>
     </>
   )
 }
 
 /** The quality check of the images just uploaded. */
-function QualityReport({ images, onClose }: { images: ListingImage[]; onClose: () => void }) {
+function QualityReport({ images, onClose }: { images: ListingMedia[]; onClose: () => void }) {
   return (
     <div role="status" className="rounded-xl border border-ab-border bg-ab-card-2 p-3 text-sm">
       <div className="flex items-center justify-between gap-2">
@@ -156,7 +162,7 @@ function QualityReport({ images, onClose }: { images: ListingImage[]; onClose: (
   )
 }
 
-function QualityBadge({ image }: { image: ListingImage }) {
+function QualityBadge({ image }: { image: ListingMedia }) {
   const ok = passes(image)
   const tone = image.quality_status === "GOOD" ? "bg-ab-success text-white" : ok ? "bg-ab-warning text-ab-ink" : "bg-ab-danger text-white"
   return (
@@ -171,7 +177,22 @@ function useImage(id: number) {
   return useBlobUrl(`/media/${id}/file`).url
 }
 
-function ImageCard({ image, plan, editable, onDelete, onChanged }: { image: ListingImage; plan: boolean; editable: boolean; onDelete: () => void; onChanged: () => void }) {
+function VideoCard({ video, editable, onDelete }: { video: ListingMedia; editable: boolean; onDelete: () => void }) {
+  const url = useBlobUrl(`/media/${video.id}/file`).url
+  return (
+    <li className="overflow-hidden rounded-xl border border-ab-border bg-ab-card">
+      {url ? <video src={url} controls playsInline preload="metadata" className="aspect-video w-full bg-black" /> : (
+        <div className="flex aspect-video items-center justify-center"><LoaderCircle className="h-4 w-4 animate-spin text-ab-accent" /></div>
+      )}
+      <div className="flex items-center justify-between gap-1 px-2 py-1.5">
+        <span className="truncate text-[11px] font-semibold text-ab-muted">{video.file_name}</span>
+        {editable && <button type="button" onClick={onDelete} aria-label={t("Remove")} className="rounded-lg p-1 text-ab-danger hover:bg-ab-hover"><Trash2 className="h-3.5 w-3.5" /></button>}
+      </div>
+    </li>
+  )
+}
+
+function ImageCard({ image, plan, editable, onDelete, onChanged }: { image: ListingMedia; plan: boolean; editable: boolean; onDelete: () => void; onChanged: () => void }) {
   const url = useImage(image.id)
   return (
     <li className="overflow-hidden rounded-xl border border-ab-border bg-ab-card">
@@ -190,7 +211,7 @@ function ImageCard({ image, plan, editable, onDelete, onChanged }: { image: List
 }
 
 /** Flyer style: the picture with its name on it. */
-function AmenityTile({ image, editable, onDelete, onChanged }: { image: ListingImage; editable: boolean; onDelete: () => void; onChanged: () => void }) {
+function AmenityTile({ image, editable, onDelete, onChanged }: { image: ListingMedia; editable: boolean; onDelete: () => void; onChanged: () => void }) {
   const url = useImage(image.id)
   return (
     <li className="relative aspect-[4/3] bg-ab-card-2">
@@ -209,7 +230,7 @@ function AmenityTile({ image, editable, onDelete, onChanged }: { image: ListingI
   )
 }
 
-function CaptionText({ image, editable, onChanged, fallback, iconOnly }: { image: ListingImage; editable: boolean; onChanged: () => void; fallback: string; iconOnly?: boolean }) {
+function CaptionText({ image, editable, onChanged, fallback, iconOnly }: { image: ListingMedia; editable: boolean; onChanged: () => void; fallback: string; iconOnly?: boolean }) {
   const { api } = useStaffAuth()
   const toast = useToast()
   const rename = async () => {
@@ -238,7 +259,7 @@ const SUGGESTIONS: Record<string, string[]> = {
   AMENITY: ["Swimming pool", "Basketball court", "Outdoor playground & leisure park", "Clubhouse", "Guardhouse (main gate)", "Parking slots"],
 }
 
-function CaptionDialog({ group, files, busy, onCancel, onUpload }: { group: Group; files: File[]; busy: boolean; onCancel: () => void; onUpload: (captions: string[]) => void }) {
+function CaptionDialog({ group, files, busy, onCancel, onUpload }: { group: "FLOOR_PLAN" | "AMENITY"; files: File[]; busy: boolean; onCancel: () => void; onUpload: (captions: string[]) => void }) {
   const [captions, setCaptions] = useState(() => files.map(() => ""))
   const amenity = group === "AMENITY"
   const missing = amenity && captions.some((caption) => !caption.trim())

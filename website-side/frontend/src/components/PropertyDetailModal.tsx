@@ -44,6 +44,10 @@ export const PropertyDetailModal: React.FC<ModalProps> = ({
   const photos = [
     ...(Array.isArray(property.photos) ? property.photos : []),
     ...(Array.isArray(property.media) ? property.media.map(publicUrl) : []),
+  ].map((src) => ({ src, type: 'image' as const }));
+  const galleryItems = [
+    ...photos,
+    ...(Array.isArray(property.videos) ? property.videos.map((src) => ({ src: publicUrl(src), type: 'video' as const })) : []),
   ];
 
   const rawNearby: NearbyEstablishmentsMap | undefined =
@@ -52,11 +56,11 @@ export const PropertyDetailModal: React.FC<ModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm animate-fade-in">
-      {/* Phones: photos on top, details below. From md up: landscape, like a social
-          media post — photos fill the left, details scroll on the right. */}
+      {/* Phones: property media on top, details below. From md up, media fills
+          the left and details scroll on the right. */}
       <div className="relative bg-ab-card-2 rounded-2xl w-full max-w-lg md:max-w-6xl overflow-hidden shadow-2xl border border-ab-border flex flex-col md:flex-row max-h-[90vh] md:h-[min(88vh,760px)]">
 
-        <PropertyImageGallery photos={photos} title={property.title} />
+        <PropertyImageGallery items={galleryItems} title={property.title} />
 
         <button
           type="button"
