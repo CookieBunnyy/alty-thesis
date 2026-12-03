@@ -454,18 +454,18 @@ Abellar Realty's answers to the outstanding questions above, and what changed (m
 | 6 | After the reservation: documents (Reservation Agreement, Buyer's Information Sheet, IDs, proof of income) → equity monthly (12–24 months) → loan application (bank, in-house, Pag-IBIG) → loan approval / LOG → inspection and turnover → fully paid, title transferred. | Each deal has these **steps** (ticked by company staff, visible to the seller), its **financing** (Bank, Pag-IBIG, SSS, In-house, Cash; loan steps only for loans) and **equity terms**. |
 | 7 | Abellar tracks the buyer's payments too, depending on the financing. | The **payment schedule is on** (`PAYMENT_SCHEDULE_ENABLED`): reservation fee, equity in monthly instalments over the terms, then the **loan takeout** in one lump sum (bank / Pag-IBIG / SSS), in-house monthly amortization, or the cash balance. The tax/fee estimate stays off (not confirmed). |
 | 8 | Top sellers by sales amount, monthly and quarterly. | Reports group by **quarter** too; the dashboard shows top sellers this month, this quarter and this year (by sales value). |
-| 9 | Listings show RFO / pre-selling, financing accepted (Bank, Pag-IBIG, In-house), a sample computation (TCP, reservation fee, net equity, est. monthly amortization) and who to contact. | Listings record **property status**, **financing accepted**, **reservation fee** and **equity terms**; the website shows a **sample computation** and the developer; "Contact an agent" lists the sellers assigned to the property first (with email for signed-in buyers). |
+| 9 | Listings show RFO / pre-selling, financing accepted (Bank, Pag-IBIG, In-house), a sample computation (TCP, reservation fee, net equity, est. monthly amortization) and who to contact. | Listings record **property status**, **financing accepted**, **reservation fee** and **equity terms**; the website shows the developer and "Contact an agent" lists the sellers assigned to the property first (with email for signed-in buyers). Sample computations are no longer displayed or generated. |
 
 Still open: rental commission basis, the voucher's exact printed labels (from a real sample), certificate format, and the buyer's taxes and fees.
 
-Tests: `tests/test_interview_two.py` (accreditation scope and renewal, steps after the reservation, loan and in-house schedules, listing computation and contacts, quarterly reports), plus updated commission, voucher and deal tests: **217 backend tests pass**. Browser-checked: partner scope and renewal, deal steps (company and seller), property form computation, commission form at 5%, website sample computation, seller commissions.
+Tests: `tests/test_interview_two.py` (accreditation scope and renewal, steps after the reservation, loan and in-house schedules, listing details and contacts, quarterly reports), plus updated commission, voucher and deal tests: **217 backend tests pass**. Browser-checked: partner scope and renewal, deal steps (company and seller), property form, commission form at 5%, seller commissions.
 
 ## Demonstration data and sample documents (2026-11-11)
 
 * `scripts/seed_demo_flow.py` fills a fresh system (after `reset_demo_data.py` and `seed_developers.py`) with a year
   of records that follow the real flow: 3 teams (Pinyas, Batangas, San Pablo), 8 sellers with logins, a Filing
-  Manager login, 34 listings from the board's developers (approved, assigned, with RFO/pre-selling, financing and
-  sample computation), 30 buyers, 18 closed deals (reservation, equity and loan takeout payments, all
+  Manager login, 34 listings from the board's developers (approved, assigned, with RFO/pre-selling and financing
+  terms), 30 buyers, 18 closed deals (reservation, equity and loan takeout payments, all
   after-reservation steps, sale), 4 reservations under evaluation (one with a missed equity payment), 2 cancelled,
   open inquiries and viewings, commissions at 3–5% with lump-sum and partial payouts, recruitment applicants at
   every stage, announcements and memos (quarter target and incentive tiers) and upcoming site trips. One property

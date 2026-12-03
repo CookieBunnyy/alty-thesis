@@ -125,6 +125,10 @@ def test_floor_plans_and_amenity_pictures_with_quality_check(api, admin, db):
     assert [m["caption"] for m in public["amenity_media"]] == ["Swimming pool"]
     assert public["media"] == []  # the poor photo stays off the website; plans and amenities aren't in the gallery
     assert api.get(public["amenity_media"][0]["url"]).status_code == 200
+    assert api.delete(f"{API}/media/{pool.json()['id']}", headers=seller).status_code == 204
+    assert api.delete(f"{API}/media/{plan.json()['id']}", headers=seller).status_code == 204
+    remaining = api.get(f"{API}/media?listing_id={lid}", headers=seller).json()
+    assert [media["id"] for media in remaining] == [tiny.json()["id"]]
 
 
 def _sale(db, agent_id, amount, when, client_name="Sarah Arumbo"):

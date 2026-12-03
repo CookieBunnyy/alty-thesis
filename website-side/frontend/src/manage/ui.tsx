@@ -454,7 +454,7 @@ export function Confirm({ title, message, confirmLabel, onConfirm, onCancel, bus
       <button type="button" aria-label={t("Cancel")} className="absolute inset-0 bg-black/55" onClick={onCancel} />
       <form
         className="ab-pop relative w-full max-w-md rounded-2xl border border-ab-border bg-ab-card p-6 shadow-2xl"
-        onSubmit={(e) => { e.preventDefault(); if (ready && !busy) onConfirm() }}
+        onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); if (ready && !busy) onConfirm() }}
       >
         <h2 className="text-lg font-bold">{t(title)}</h2>
         <div className="mt-2 text-sm text-ab-muted">{typeof message === "string" ? t(message) : message}</div>

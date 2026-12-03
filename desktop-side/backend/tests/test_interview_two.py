@@ -138,7 +138,7 @@ def test_in_house_schedule_stays_monthly(api, admin, agents, db):
 
 # ---- listing details and contacts ---------------------------------------------------------
 
-def test_listing_details_sample_computation_and_contacts(api, admin, agents, db):
+def test_listing_details_and_contacts(api, admin, agents, db):
     developer = _developer(api, admin, accreditation_status="VERIFIED")
     listing_id = _listing(db, project_name="Bella Vista", partner_id=developer["id"])
     path = f"{API}/property-listings/{listing_id}"
@@ -155,10 +155,7 @@ def test_listing_details_sample_computation_and_contacts(api, admin, agents, db)
 
     public = api.get(f"{API}/public/properties/{listing_id}").json()
     assert public["developer"] == "Camella Homes" and public["property_status"] == "PRE_SELLING"
-    assert public["sample_computation"] == {
-        "tcp": 3_000_000.0, "reservation_fee": 20_000.0, "down_payment": 450_000.0, "net_equity": 430_000.0,
-        "equity_terms_months": 24, "monthly_equity": 17_916.67, "amount_to_finance": 2_550_000.0,
-        "monthly_amortization": 18_500.0, "note": public["sample_computation"]["note"]}
+    assert "sample_computation" not in public
 
     # The seller assigned to market it is listed first among the contacts.
     far = agents[-1]

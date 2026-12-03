@@ -259,7 +259,7 @@ export function AddPropertyForm({ listing, onClose, onSaved }: { listing?: Draft
             <Field label="Total contract price (₱)"><input className={field} inputMode="decimal" value={form.price_total} onChange={(e) => set("price_total", e.target.value)} /></Field>
             <Field label="Initial down payment (₱)"><input className={field} inputMode="decimal" value={form.initial_dp} onChange={(e) => set("initial_dp", e.target.value)} /></Field>
             <Field label="Monthly rate (₱)"><input className={field} inputMode="decimal" value={form.monthly_rate} onChange={(e) => set("monthly_rate", e.target.value)} /></Field>
-            <SalesTermsFields terms={terms} onChange={setTerms} price={form.price_total} downPayment={form.initial_dp} monthly={form.monthly_rate} />
+            <SalesTermsFields terms={terms} onChange={setTerms} />
             <Field label="Layout / unit type"><input className={field} value={form.layout_type} onChange={(e) => set("layout_type", e.target.value)} placeholder={t("e.g. Studio, 2-BR")} /></Field>
             <Field label="Bedrooms"><input className={field} inputMode="numeric" value={form.num_bedrooms} onChange={(e) => set("num_bedrooms", e.target.value)} /></Field>
             <Field label="Bathrooms"><input className={field} inputMode="numeric" value={form.num_bathrooms} onChange={(e) => set("num_bathrooms", e.target.value)} /></Field>

@@ -219,9 +219,8 @@ class PropertyListing(Base):
     floor_area_sqm: Mapped[float | None] = mapped_column(Numeric(14, 2), nullable=True)
     # Amenities outside the common list (amenity_list), as typed: "Other" in the dropdown.
     other_amenities: Mapped[str | None] = mapped_column(Text, nullable=True)
-    # Listing details Abellar shows (interview 2): RFO or pre-selling, the
-    # financing accepted, and the sample computation's reservation fee and
-    # equity terms (with price_total, initial_dp and monthly_rate).
+    # Listing details: RFO or pre-selling and accepted financing. The
+    # reservation fee and equity terms also drive the reservation payment plan.
     property_status: Mapped[str | None] = mapped_column(String(16), nullable=True)
     financing_options: Mapped[list | None] = mapped_column(JSONB, nullable=True)
     reservation_fee: Mapped[float | None] = mapped_column(Numeric(14, 2), nullable=True)

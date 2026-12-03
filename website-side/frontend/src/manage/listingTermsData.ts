@@ -1,5 +1,4 @@
-// Listing details from the second interview: RFO or pre-selling, the
-// financing the developer accepts, and the sample computation sheet.
+// Listing details: RFO or pre-selling, financing, reservation fee and terms.
 
 export type SalesTerms = { property_status: string; financing_options: string[]; reservation_fee: string; equity_terms_months: string }
 type Source = { property_status?: string | null; financing_options?: string[] | null; reservation_fee?: number | string | null; equity_terms_months?: number | null }
@@ -23,19 +22,3 @@ export function termsBody(terms: SalesTerms): Record<string, unknown> | string {
   return { property_status: terms.property_status || null, financing_options: terms.financing_options, reservation_fee: fee, equity_terms_months: months }
 }
 
-/** The sample computation from the figures on the form (same as the server's). */
-export function sampleComputation(price: string, downPayment: string, monthly: string, terms: SalesTerms) {
-  const n = (v: string) => (v.trim() === "" ? null : Number(v.replace(/,/g, "")))
-  const tcp = n(price)
-  if (!tcp || !Number.isFinite(tcp)) return null
-  const fee = n(terms.reservation_fee)
-  const down = n(downPayment)
-  const months = n(terms.equity_terms_months)
-  const netEquity = down !== null ? Math.max(down - (fee ?? 0), 0) : null
-  return {
-    tcp, fee, down, netEquity, months,
-    monthlyEquity: netEquity && months ? netEquity / months : null,
-    toFinance: down !== null ? Math.max(tcp - down, 0) : null,
-    amortization: n(monthly) || null,
-  }
-}

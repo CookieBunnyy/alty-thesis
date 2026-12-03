@@ -36,6 +36,7 @@ export function ListingImages({ listingId, editable }: { listingId: number; edit
   const [pending, setPending] = useState<{ group: "FLOOR_PLAN" | "AMENITY"; files: File[] } | null>(null)
   const [results, setResults] = useState<ListingMedia[]>([])
   const [toDelete, setToDelete] = useState<ListingMedia | null>(null)
+  const [deleting, setDeleting] = useState(false)
   const images = data ?? []
 
   const upload = async (group: Group, files: File[], captions: string[] = []) => {
@@ -69,13 +70,17 @@ export function ListingImages({ listingId, editable }: { listingId: number; edit
   }
 
   const remove = async () => {
-    if (!toDelete) return
+    if (!toDelete || deleting) return
+    setDeleting(true)
     try {
       await api(`/media/${toDelete.id}`, { method: "DELETE" })
       setToDelete(null)
-      void reload()
+      toast(t("Removed {name}.", { name: toDelete.caption || toDelete.file_name }), "success")
+      await reload()
     } catch (deleteError) {
       toast(t((deleteError as Error).message), "error")
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -118,7 +123,7 @@ export function ListingImages({ listingId, editable }: { listingId: number; edit
         onCancel={() => setPending(null)} onUpload={(captions) => void upload(pending.group, pending.files, captions)} />}
       {toDelete && (
         <Confirm title="Remove media?" message={t("Remove “{name}”? It will no longer appear on the website.", { name: toDelete.caption || toDelete.file_name })}
-          confirmLabel="Remove" onConfirm={() => void remove()} onCancel={() => setToDelete(null)} />
+          confirmLabel="Remove" busy={deleting} onConfirm={() => void remove()} onCancel={() => setToDelete(null)} />
       )}
     </div>
   )

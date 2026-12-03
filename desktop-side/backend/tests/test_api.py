@@ -242,6 +242,10 @@ def test_media_quality_analysis(api, admin, db):
     assert streamed.headers["content-range"] == f"bytes 4-7/{len(mp4)}"
     managed = api.get(f"/api/v1/property-listings/{listing.listing_id}", headers=admin).json()
     assert managed["video_ids"] == [video["id"]]
+    assert api.delete(f"/api/v1/media/{sharp['id']}", headers=admin).status_code == 204
+    assert api.delete(f"/api/v1/media/{video['id']}", headers=admin).status_code == 204
+    managed = api.get(f"/api/v1/property-listings/{listing.listing_id}", headers=admin).json()
+    assert managed["media_ids"] == [] and managed["video_ids"] == []
 
 
 def test_global_search_spans_entities(api, admin, agents):

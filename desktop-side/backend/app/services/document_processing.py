@@ -208,7 +208,7 @@ def new_result(document: Document | None, filename: str | None, declared_type: s
 def _listing_extras(ctx: Context) -> dict[str, Any]:
     """Columns stated by name on the document: the developer (a partner), the
     team (a branch) and, on a property information sheet, the reservation fee
-    of the sample computation (read under the general "amount" labels)."""
+    (read under the general "amount" labels)."""
     db, fields, extras = ctx.db, ctx.fields, {}
     developer = fields.get("developer")
     if developer:

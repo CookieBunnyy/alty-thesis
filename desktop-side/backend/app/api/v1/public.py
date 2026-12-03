@@ -24,7 +24,6 @@ from app.services.profile_photos import photo_bytes, photo_version
 from app.models.listing_assignment import ListingAssignment
 from app.models.partner import Partner
 from app.services.partner_logos import logo_bytes, logo_version
-from app.services.payment_plan import sample_computation
 from app.services import reviews as review_service
 from app.models.media import PropertyMedia
 from app.models.property_listing import PropertyListing
@@ -168,12 +167,11 @@ def _public_listing(
         "project_name": listing.project_name,
         "floor_area_sqm": number(listing.floor_area_sqm),
         "status": listing.status,
-        # Second interview: RFO / pre-selling, financing accepted, sample computation.
+        # Listing status and financing options recorded by the developer.
         "property_status": listing.property_status,
         "financing_options": list(listing.financing_options or []),
         "reservation_fee": number(listing.reservation_fee),
         "equity_terms_months": listing.equity_terms_months,
-        "sample_computation": sample_computation(listing),
         "developer": developer,
     }
 

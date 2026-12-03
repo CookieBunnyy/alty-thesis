@@ -171,29 +171,3 @@ def build_plan(reservation: PropertyTransaction, payments: list[TransactionPayme
         ],
         "items": items,
     }
-
-
-def sample_computation(listing) -> dict | None:
-    """The listing's sample computation sheet (second interview): TCP,
-    reservation fee, net equity (down payment less the reservation fee) and its
-    monthly terms, the amount to finance and the estimated monthly
-    amortization. Only figures recorded on the listing are used."""
-    if not listing.price_total:
-        return None
-    money = lambda value: float(Decimal(value).quantize(CENT)) if value is not None else None  # noqa: E731
-    tcp = Decimal(listing.price_total)
-    fee = Decimal(listing.reservation_fee) if listing.reservation_fee is not None else None
-    down = Decimal(listing.initial_dp) if listing.initial_dp is not None else None
-    net_equity = max(down - (fee or 0), Decimal(0)) if down is not None else None
-    terms = listing.equity_terms_months or None
-    return {
-        "tcp": money(tcp),
-        "reservation_fee": money(fee),
-        "down_payment": money(down),
-        "net_equity": money(net_equity),
-        "equity_terms_months": terms,
-        "monthly_equity": money(net_equity / terms) if net_equity and terms else None,
-        "amount_to_finance": money(max(tcp - down, Decimal(0))) if down is not None else None,
-        "monthly_amortization": money(listing.monthly_rate) if listing.monthly_rate else None,
-        "note": "Sample only: the developer's computation sheet and the lender's approval give the final figures.",
-    }

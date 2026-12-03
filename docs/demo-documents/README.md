@@ -31,7 +31,7 @@ Accounts (password `Demo-2026!` for all except admin):
 
 | # | Who | Where | What to do | What the system does |
 |---|---|---|---|---|
-| 1 | Buyer | Website > Properties | Open *Lumina Tanza - Bettina…, Blk 7 Lot 5*. Show the status, financing and **sample computation**, then **Reserve / Purchase**. | Andrea is listed first ("Handles this property"). |
+| 1 | Buyer | Website > Properties | Open *Lumina Tanza - Bettina…, Blk 7 Lot 5*, review the property details, then **Reserve / Purchase**. | Andrea is listed first ("Handles this property"). |
 | 2 | Seller (andrea.villanueva) | My deals > New inquiry | Record Carlo's inquiry on that property: **Carlo M. Mendoza**, `0917 555 0142`, `carlo.mendoza@example.com` (the same contact details as his papers, so the documents attach to this deal). Then **Arrange viewing**. Optionally add a **Tripping schedule** entry and press Notify. | Deal at *Inquiry*, then *Viewing*. |
 | 3 | Filing Manager | Document Repository > Upload | `01-buyers-information-sheet.pdf`, `02-buyers-document-valid-id.pdf`, `03-buyers-document-proof-of-income.pdf` | Creates the buyer and files the papers under **Buyers / Carlo M. Mendoza**. |
 | 4 | Filing Manager | Document Repository | `04-reservation-agreement.pdf`, `05-official-receipt-reservation-fee.pdf` | Records the reservation (₱15,000). The property becomes *Reserved*; the deal *Reserved*. The receipt links to RSV-2026-0101. |
