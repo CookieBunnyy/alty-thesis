@@ -395,6 +395,9 @@ def test_recruitment_form_details_are_read_from_the_photo(api, admin, db):
     assert printed_form["fields"]["full_name"] == "Patricia Anne Lim"
     assert printed_form["fields"]["phone_number"] == "09175550177"
     assert raw_rows(printed_text)["team"] == "Dasmarinas"
+    unreadable_date = read_form(db, "BIRTH DATE: 13/32/2003")
+    assert "birthday" not in unreadable_date["fields"]
+    assert "The date of birth couldn't be read; enter it from the form." in unreadable_date["notes"]
 
     _make_user("filer2", "Filing Manager")
     filer = login(api, "filer2")
