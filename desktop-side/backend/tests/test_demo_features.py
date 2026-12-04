@@ -402,10 +402,34 @@ def test_recruitment_form_details_are_read_from_the_photo(api, admin, db):
     _make_user("filer2", "Filing Manager")
     filer = login(api, "filer2")
     recruiter_user, _seller = _new_seller(api, admin)
-    form = ["SELLER / AGENT RECRUITMENT FORM", "Full name  Patricia Anne Lim", "Date of birth  March 14, 1996",
-            "Home address  Blk 4 Lot 9, Brgy. Salitran II, Dasmarinas, Cavite", "Mobile number  0917 555 0177",
-            "Email address  patricia.lim@example.com", f"Recruited by  {recruiter_user['full_name']}",
-            "Real estate experience  1 year", "PRC license no.  None yet", "How you heard about us  Referral"]
+    form = [
+        "APPLICATION FORM FOR SALES ASSOCIATE",
+        "NAME: Patricia Anne Lim",
+        "ADDRESS: Blk 4 Lot 9, Dasmarinas, Cavite",
+        "TELEPHONE: 0917 555 0177",
+        "EMAIL: patricia.lim@example.com",
+        "BIRTH DATE: March 14, 1996",
+        "PLACE OF BIRTH: Dasmarinas, Cavite",
+        "CIVIL STATUS: Single",
+        "NATIONALITY: Filipino",
+        "RELIGION: Roman Catholic",
+        "SPOUSE'S NAME: N/A",
+        "MOTHER'S NAME: Maria Lim",
+        "FATHER'S NAME: Pedro Lim",
+        "ELEMENTARY: Salitran Elementary School",
+        "HIGH SCHOOL: Dasmarinas National High School",
+        "COLLEGE: Cavite State University",
+        "Will you be working as a full time agent? Yes No",
+        "Have you had any experience in real estate selling? Yes No",
+        "WORK EXPERIENCE:",
+        "N/A",
+        "REFERENCES:",
+        "N/A",
+        f"Recruited by: {recruiter_user['full_name']}",
+        "UNIT: Dasmarinas",
+        "PRINTED NAME & SIGNATURE: Patricia Anne Lim",
+        "DATE: March 14, 2026",
+    ]
     read = api.post(f"{API}/recruitment/forms/read", headers=filer,
                     files={"file": ("form.docx", build.docx(form), "application/octet-stream")})
     assert read.status_code == 200, read.text
@@ -413,7 +437,15 @@ def test_recruitment_form_details_are_read_from_the_photo(api, admin, db):
     assert fields["full_name"] == "Patricia Anne Lim" and fields["birthday"] == "1996-03-14"
     assert fields["phone_number"] == "09175550177" and fields["email"] == "patricia.lim@example.com"
     assert fields["recruiter_agent_id"] == recruiter_user["agent_id"]
-    assert fields["experience_years"] == 1 and fields["has_license"] is False and fields["source"] == "REFERRAL"
+    assert fields["place_of_birth"] == "Dasmarinas, Cavite" and fields["civil_status"] == "Single"
+    assert fields["nationality"] == "Filipino" and fields["religion"] == "Roman Catholic"
+    assert fields["spouse_name"] == "N/A" and fields["mother_name"] == "Maria Lim" and fields["father_name"] == "Pedro Lim"
+    assert fields["elementary"] == "Salitran Elementary School"
+    assert fields["high_school"] == "Dasmarinas National High School" and fields["college"] == "Cavite State University"
+    assert fields["work_experience"] == "N/A" and fields["references_info"] == "N/A"
+    assert fields["unit_name"] == "Dasmarinas" and fields["printed_name"] == "Patricia Anne Lim"
+    assert fields["signed_on"] == "2026-03-14"
+    assert "will_work_full_time" not in fields and "has_real_estate_experience" not in fields
 
     # An applicant recorded with only a name gets the rest from the uploaded photo;
     # what was already typed is kept.
@@ -427,4 +459,6 @@ def test_recruitment_form_details_are_read_from_the_photo(api, admin, db):
     body = filled.json()
     assert body["full_name"] == "Patricia A. Lim" and body["address"] == "Typed address"
     assert body["email"] == "patricia.lim@example.com" and body["birthday"] == "1996-03-14"
+    assert body["place_of_birth"] == "Dasmarinas, Cavite" and body["work_experience"] == "N/A"
+    assert body["unit_name"] == "Dasmarinas" and body["signed_on"] == "2026-03-14"
     assert "email" in body["filled"] and "full_name" not in body["filled"]

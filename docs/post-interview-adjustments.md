@@ -531,3 +531,13 @@ Tests: `tests/test_interview_two.py` (accreditation scope and renewal, steps aft
   value; the recruitment form reader also takes a value from the line under its label (PDF forms).
 * **Sign out** moved to Settings (removed from the top bar, the phone menu and Profile) and asks "Sign out of ALTY?"
   first.
+
+## Recruitment form aligned with the Sales Associate application (2026-12-04)
+
+* Applicant details now follow the paper application: contact and birth details, civil status, nationality, religion,
+  spouse and parents, education, full-time availability, real-estate experience, work experience, references,
+  recruiter, unit, printed name and signature date. The scanned form remains the signature record.
+* The scan parser recognizes the paper form's labels and leaves checkbox answers for a person to confirm.
+  Existing applicant data columns are retained; new paper fields are nullable and added by migration
+  `20261204_0028`.
+* Applicant approval no longer requires the separate broker-affiliation declaration, which is not on this form.

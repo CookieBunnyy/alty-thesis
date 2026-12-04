@@ -11,7 +11,6 @@ import { useApiData, useOpenRecord } from "./useApiData"
 import { t } from "./i18n"
 import { useBranchOptions, useSellerOptions } from "./branches"
 import { PasswordInput } from "@/components/PasswordInput"
-import { PhilippineAddressSelect } from "@/components/PhilippineAddressSelect"
 import { PhilippinePhoneInput } from "@/components/PhilippinePhoneInput"
 import { internationalMobileNumber, isPhilippineMobileNumber } from "@/lib/phone"
 import { FormFilePicker, RecruitmentForms } from "./recruitmentForms"
@@ -19,11 +18,14 @@ import { compressRecruitmentImage, uploadForms, type ApplicantFormFile } from ".
 
 type Applicant = {
   id: number; full_name: string; email: string | null; phone_number: string | null; address: string | null
-  birthday: string | null; recruiter_agent_id: string | null; recruiter_name: string | null
-  not_bound_to_other_broker: boolean | null; declaration_date: string | null
-  branch_id: number | null; branch_name: string | null; desired_designation: string | null; source: string | null
-  experience_years: number | null; has_license: boolean; license_number: string | null; screening_score: number | null
-  interview_on: string | null; status: string; notes: string | null
+  birthday: string | null; place_of_birth: string | null; civil_status: string | null
+  nationality: string | null; religion: string | null; spouse_name: string | null; mother_name: string | null
+  father_name: string | null; elementary: string | null; high_school: string | null; college: string | null
+  will_work_full_time: boolean | null; has_real_estate_experience: boolean | null
+  work_experience: string | null; references_info: string | null; printed_name: string | null; signed_on: string | null
+  recruiter_agent_id: string | null; recruiter_name: string | null; unit_name: string | null
+  branch_id: number | null; branch_name: string | null
+  status: string
   history: { status: string; at: string; by: string; note: string | null }[]
   agent_id: string | null; created_by: string | null; created_at: string; updated_at: string
   forms: ApplicantFormFile[]
@@ -35,9 +37,9 @@ type Summary = {
 
 const NEXT: Record<string, string> = { APPLIED: "SCREENING", SCREENING: "INTERVIEW", INTERVIEW: "APPROVED" }
 const STEP_HELP: Record<string, string> = {
-  APPLIED: "Check the application and requirements, then move to screening.",
-  SCREENING: "Review documents and the screening score, then schedule an interview.",
-  INTERVIEW: "After the interview, approve or reject the applicant. Approval needs their declaration that they are not bound to another broker.",
+  APPLIED: "Check the completed application form and supporting documents, then move to screening.",
+  SCREENING: "Review the application and supporting documents, then schedule an interview.",
+  INTERVIEW: "After the interview, approve or reject the applicant.",
   APPROVED: "Onboard to create the agent record and assign a branch.",
 }
 
@@ -57,7 +59,7 @@ export function RecruitmentPage() {
   const [applicants, summary] = data ?? [null, null]
   const rows = useMemo(() => applicants ?? [], [applicants])
   const shown = rows.filter((a) => inPeriod(a.created_at, period) && inTeam(a.branch_id, team) && (!status || (status === "OPEN" ? NEXT[a.status] || a.status === "APPROVED" : a.status === status)) &&
-    contains([a.full_name, a.email, a.phone_number, a.branch_name, a.recruiter_name], search))
+    contains([a.full_name, a.email, a.phone_number, a.unit_name, a.branch_name, a.recruiter_name], search))
   const selected = id ? rows.find((a) => String(a.id) === id) ?? null : null
 
   const columns: Column<Applicant>[] = [
@@ -72,9 +74,9 @@ export function RecruitmentPage() {
     },
     { key: "recruiter", label: "Recruiter", sort: (a) => a.recruiter_name ?? "", render: (a) => text(a.recruiter_name), hideOnPhone: true },
     { key: "form", label: "Recruitment form", sort: (a) => a.forms.length, render: (a) => (a.forms.length ? t("{n} page(s)", { n: a.forms.length }) : <span className="text-ab-warning">{t("Not uploaded")}</span>), hideOnPhone: true },
-    { key: "branch", label: "Team / Cluster", sort: (a) => a.branch_name ?? "", render: (a) => text(a.branch_name) },
-    { key: "score", label: "Screening score", align: "right", sort: (a) => a.screening_score ?? -1, render: (a) => (a.screening_score != null ? `${a.screening_score}/100` : "—"), hideOnPhone: true },
-    { key: "license", label: "License", sort: (a) => (a.has_license ? 1 : 0), render: (a) => (a.has_license ? t("Licensed") : t("None")), hideOnPhone: true },
+    { key: "branch", label: "Unit", sort: (a) => a.unit_name ?? a.branch_name ?? "", render: (a) => text(a.unit_name ?? a.branch_name) },
+    { key: "birth", label: "Birth date", sort: (a) => a.birthday ?? "", render: (a) => a.birthday ? date(a.birthday) : "—", hideOnPhone: true },
+    { key: "civil", label: "Civil status", sort: (a) => a.civil_status ?? "", render: (a) => text(a.civil_status), hideOnPhone: true },
     { key: "applied", label: "Applied", sort: (a) => a.created_at, render: (a) => date(a.created_at), hideOnPhone: true },
     { key: "status", label: "Stage", sort: (a) => a.status, render: (a) => <Badge value={a.status} /> },
   ]
@@ -83,8 +85,8 @@ export function RecruitmentPage() {
     <div className="mx-auto max-w-7xl space-y-5">
       <PageHeader
         title="Agent recruitment, from application to onboarding"
-        subtitle={manage ? "Record applicants with their recruitment form, move them through screening and interviews, and onboard approved ones: onboarding creates their seller record with a team and designation."
-          : "Record applicants and upload the recruitment form they filled in. The Administrator moves them through screening, interviews and onboarding."}
+        subtitle={manage ? "Record applicants using the Sales Associate application form, move them through screening and interviews, and onboard approved ones."
+          : "Record applicants using the Sales Associate application form and upload their completed form. The Administrator moves them through screening, interviews and onboarding."}
         actions={<Button variant="primary" onClick={() => setEditing("new")}><Plus className="h-4 w-4" /> {t("New applicant")}</Button>}
       />
       <LoadState loading={loading && !data} error={error} onRetry={reload} />
@@ -111,8 +113,8 @@ export function RecruitmentPage() {
         <ApplicantDrawer applicant={selected} summary={summary} manage={manage} onClose={close} onEdit={() => setEditing(selected)}
           onChanged={() => void reload()} onDeleted={() => { close(); void reload() }} />
       )}
-      {editing && summary && (
-        <ApplicantForm applicant={editing === "new" ? null : editing} summary={summary} onClose={() => setEditing(null)}
+      {editing && (
+        <ApplicantForm applicant={editing === "new" ? null : editing} onClose={() => setEditing(null)}
           onSaved={(a) => { setEditing(null); void reload().then(() => open(String(a.id))) }} />
       )}
     </div>
@@ -209,22 +211,32 @@ function ApplicantDrawer({ applicant, summary, manage, onClose, onEdit, onChange
         {applicant.email && <a href={`mailto:${applicant.email}`} className="inline-flex items-center gap-1.5 rounded-full border border-ab-border bg-ab-card px-3 py-1 hover:border-ab-accent"><Mail className="h-3.5 w-3.5 text-ab-accent" />{applicant.email}</a>}
       </div>
       <RecruitmentForms applicantId={applicant.id} forms={applicant.forms} onChanged={onChanged} />
-      <Section title="Application">
+      <Section title="Sales Associate application form">
         <Facts items={[
-          ["Birthday", applicant.birthday ? date(applicant.birthday) : null],
-          ["Recruiter", applicant.recruiter_name],
-          ["Team / Cluster", applicant.branch_name],
-          ["Not bound to another broker", applicant.not_bound_to_other_broker == null ? t("Not declared yet")
-            : `${applicant.not_bound_to_other_broker ? t("Yes, declared") : t("No")}${applicant.declaration_date ? ` · ${date(applicant.declaration_date)}` : ""}`],
-          ["Source", applicant.source ? statusLabel(applicant.source) : null],
-          ["Experience", applicant.experience_years != null ? t("{n} year(s)", { n: applicant.experience_years }) : null],
-          ["Real estate license", applicant.has_license ? `${t("Yes")}${applicant.license_number ? ` · ${applicant.license_number}` : ""}` : t("No")],
-          ["Screening score", applicant.screening_score != null ? `${applicant.screening_score}/100` : null],
-          ["Interview date", applicant.interview_on ? date(applicant.interview_on) : null],
           ["Address", applicant.address],
-          ["Notes", applicant.notes],
-          ["Recorded by", applicant.created_by],
+          ["Birth date", applicant.birthday ? date(applicant.birthday) : null],
+          ["Place of birth", applicant.place_of_birth],
+          ["Civil status", applicant.civil_status],
+          ["Nationality", applicant.nationality],
+          ["Religion", applicant.religion],
+          ["Spouse's name", applicant.spouse_name],
+          ["Mother's name", applicant.mother_name],
+          ["Father's name", applicant.father_name],
+          ["Elementary", applicant.elementary],
+          ["High school", applicant.high_school],
+          ["College", applicant.college],
+          ["Will work full time", applicant.will_work_full_time == null ? null : applicant.will_work_full_time ? t("Yes") : t("No")],
+          ["Real estate selling experience", applicant.has_real_estate_experience == null ? null : applicant.has_real_estate_experience ? t("Yes") : t("No")],
+          ["Work experience", applicant.work_experience],
+          ["References", applicant.references_info],
+          ["Recruited by", applicant.recruiter_name],
+          ["Unit", applicant.unit_name ?? applicant.branch_name],
+          ["Printed name", applicant.printed_name],
+          ["Date signed", applicant.signed_on ? date(applicant.signed_on) : null],
         ]} />
+        <p className="mt-3 text-xs text-ab-muted">
+          {t("Certification: I hereby certify that the facts above are true and correct to the best of my knowledge, and I will be responsible for any misrepresentation. The applicant's signature is retained on the uploaded form.")}
+        </p>
       </Section>
       <Section title="History">
         <ol className="space-y-2">
@@ -361,19 +373,25 @@ function OnboardDialog({ applicant, summary, onClose, onDone }: { applicant: App
   )
 }
 
-function ApplicantForm({ applicant, summary, onClose, onSaved }: { applicant: Applicant | null; summary: Summary; onClose: () => void; onSaved: (a: Applicant) => void }) {
+function ApplicantForm({ applicant, onClose, onSaved }: { applicant: Applicant | null; onClose: () => void; onSaved: (a: Applicant) => void }) {
   const { api } = useStaffAuth()
   const toast = useToast()
   const branches = useBranchOptions()
   const sellers = useSellerOptions()
   const [form, setForm] = useState({
     full_name: applicant?.full_name ?? "", email: applicant?.email ?? "", phone_number: applicant?.phone_number ?? "", address: applicant?.address ?? "",
-    birthday: applicant?.birthday ?? "", recruiter_agent_id: applicant?.recruiter_agent_id ?? "", recruiter_name: applicant?.recruiter_agent_id ? "" : applicant?.recruiter_name ?? "",
-    not_bound_to_other_broker: applicant?.not_bound_to_other_broker ?? false, declaration_date: applicant?.declaration_date ?? "",
+    birthday: applicant?.birthday ?? "", place_of_birth: applicant?.place_of_birth ?? "", civil_status: applicant?.civil_status ?? "",
+    nationality: applicant?.nationality ?? "", religion: applicant?.religion ?? "", spouse_name: applicant?.spouse_name ?? "",
+    mother_name: applicant?.mother_name ?? "", father_name: applicant?.father_name ?? "",
+    elementary: applicant?.elementary ?? "", high_school: applicant?.high_school ?? "", college: applicant?.college ?? "",
+    will_work_full_time: applicant?.will_work_full_time ?? null,
+    has_real_estate_experience: applicant?.has_real_estate_experience ?? null,
+    work_experience: applicant?.work_experience ?? "", references_info: applicant?.references_info ?? "",
+    recruiter_agent_id: applicant?.recruiter_agent_id ?? "", recruiter_name: applicant?.recruiter_name ?? "",
+    unit_name: applicant?.unit_name ?? applicant?.branch_name ?? "",
+    printed_name: applicant?.printed_name ?? applicant?.full_name ?? "",
+    signed_on: applicant?.signed_on ?? "",
     branch_id: applicant?.branch_id ? String(applicant.branch_id) : "",
-    source: applicant?.source ?? "", experience_years: applicant?.experience_years != null ? String(applicant.experience_years) : "",
-    has_license: applicant?.has_license ?? false, license_number: applicant?.license_number ?? "",
-    screening_score: applicant?.screening_score != null ? String(applicant.screening_score) : "", interview_on: applicant?.interview_on ?? "", notes: applicant?.notes ?? "",
   })
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
@@ -389,16 +407,30 @@ function ApplicantForm({ applicant, summary, onClose, onSaved }: { applicant: Ap
       const f = read.fields
       setForm((current) => {
         const next = { ...current }
-        const fill = (key: keyof typeof current, value: unknown) => {
-          if (value === undefined || value === null || value === "") return
-          if (typeof next[key] === "boolean") { if (value === true || !next[key]) (next[key] as boolean) = Boolean(value); return }
-          if (!next[key]) (next[key] as string) = String(value)
+        const textFields = ["full_name", "birthday", "address", "phone_number", "email", "place_of_birth",
+          "civil_status", "nationality", "religion", "spouse_name", "mother_name", "father_name", "elementary",
+          "high_school", "college", "work_experience", "references_info", "printed_name", "signed_on",
+          "recruiter_name", "unit_name"] as const
+        for (const key of textFields) {
+          const value = f[key]
+          if (typeof value === "string" && value.trim() && !next[key]) next[key] = value
         }
-        fill("full_name", f.full_name); fill("birthday", f.birthday); fill("address", f.address)
-        fill("phone_number", f.phone_number); fill("email", f.email); fill("recruiter_agent_id", f.recruiter_agent_id)
-        if (!f.recruiter_agent_id) fill("recruiter_name", f.recruiter_name)
-        fill("branch_id", f.branch_id); fill("source", f.source); fill("experience_years", f.experience_years)
-        if (f.has_license === true) { next.has_license = true; fill("license_number", f.license_number) }
+        if (typeof f.will_work_full_time === "boolean" && next.will_work_full_time === null) {
+          next.will_work_full_time = f.will_work_full_time
+        }
+        if (typeof f.has_real_estate_experience === "boolean" && next.has_real_estate_experience === null) {
+          next.has_real_estate_experience = f.has_real_estate_experience
+        }
+        if (typeof f.branch_id === "number" && !next.branch_id) {
+          const branch = branches.find((option) => option.id === f.branch_id)
+          next.branch_id = String(f.branch_id)
+          if (branch && !next.unit_name) next.unit_name = branch.name
+        }
+        if (typeof f.recruiter_agent_id === "string" && !next.recruiter_agent_id) {
+          next.recruiter_agent_id = f.recruiter_agent_id
+          const recruiter = sellers.find((seller) => seller.agent_id === f.recruiter_agent_id)
+          if (recruiter && !next.recruiter_name) next.recruiter_name = recruiter.full_name
+        }
         return next
       })
       setReading({ state: "done", found: read.found.length, notes: read.notes })
@@ -411,6 +443,12 @@ function ApplicantForm({ applicant, summary, onClose, onSaved }: { applicant: Ap
     setPages(files)
   }
   const set = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [key]: e.target.value }))
+  const setRecruiter = (value: string) => {
+    const matched = sellers.find((seller) => seller.full_name.trim().toLowerCase() === value.trim().toLowerCase())
+    setForm((current) => ({ ...current, recruiter_name: value, recruiter_agent_id: matched?.agent_id ?? "" }))
+  }
+  const setAnswer = (key: "will_work_full_time" | "has_real_estate_experience") => (value: string) =>
+    setForm((current) => ({ ...current, [key]: value === "" ? null : value === "yes" }))
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (!form.full_name.trim()) return setError(t("Enter the applicant's name."))
@@ -422,14 +460,14 @@ function ApplicantForm({ applicant, summary, onClose, onSaved }: { applicant: Ap
         ...form,
         phone_number: form.phone_number.trim() ? internationalMobileNumber(form.phone_number) : null,
         branch_id: form.branch_id ? Number(form.branch_id) : null,
-        source: form.source || null,
-        experience_years: form.experience_years === "" ? null : Number(form.experience_years),
-        screening_score: form.screening_score === "" ? null : Number(form.screening_score),
-        interview_on: form.interview_on || null,
+        unit_name: form.unit_name.trim() || null,
         birthday: form.birthday || null,
-        recruiter_agent_id: form.recruiter_agent_id || null,
-        recruiter_name: form.recruiter_agent_id ? null : form.recruiter_name.trim() || null,
-        declaration_date: form.declaration_date || null,
+        signed_on: form.signed_on || null,
+        printed_name: form.printed_name.trim() || form.full_name.trim(),
+        recruiter_agent_id: sellers.find((seller) => seller.full_name.trim().toLowerCase() === form.recruiter_name.trim().toLowerCase())?.agent_id
+          ?? (form.recruiter_agent_id || null),
+        recruiter_name: sellers.some((seller) => seller.full_name.trim().toLowerCase() === form.recruiter_name.trim().toLowerCase())
+          ? null : form.recruiter_name.trim() || null,
       })
       const saved = applicant
         ? await api<Applicant>(`/recruitment/applicants/${applicant.id}`, { method: "PUT", body })
@@ -458,49 +496,59 @@ function ApplicantForm({ applicant, summary, onClose, onSaved }: { applicant: Ap
             {reading.state === "failed" && <p>{t("The form couldn't be read: {error}", { error: reading.error ?? "" })}</p>}
           </div>
         )}
-        <label className="text-sm font-medium sm:col-span-2">{t("Full name *")}<input className={field} value={form.full_name} onChange={set("full_name")} /></label>
-        <label className="text-sm font-medium">{t("Phone")}<PhilippinePhoneInput value={form.phone_number} onChange={(phone_number) => setForm((current) => ({ ...current, phone_number }))} /></label>
+        <label className="text-sm font-medium sm:col-span-2">{t("Name *")}<input className={field} value={form.full_name} onChange={set("full_name")} /></label>
+        <label className="text-sm font-medium">{t("Address")}<input className={field} value={form.address} onChange={set("address")} /></label>
+        <label className="text-sm font-medium">{t("Telephone")}<PhilippinePhoneInput value={form.phone_number} onChange={(phone_number) => setForm((current) => ({ ...current, phone_number }))} /></label>
         <label className="text-sm font-medium">{t("Email")}<input type="email" className={field} value={form.email} onChange={set("email")} /></label>
-        <div className="text-sm font-medium sm:col-span-2">{t("Address")}<PhilippineAddressSelect value={form.address} onChange={(address) => setForm((current) => ({ ...current, address }))} /></div>
-        <label className="text-sm font-medium">{t("Birthday")}<input type="date" className={field} value={form.birthday} onChange={set("birthday")} /></label>
-        <label className="text-sm font-medium">{t("Recruiter")}
-          <select className={field} value={form.recruiter_agent_id} onChange={set("recruiter_agent_id")}>
-            <option value="">{t("Not a seller in ALTY / not set")}</option>
-            {sellers.map((s) => <option key={s.agent_id} value={s.agent_id}>{s.full_name}</option>)}
-          </select>
-        </label>
-        {!form.recruiter_agent_id && <label className="text-sm font-medium sm:col-span-2">{t("Recruiter's name (if not a seller in ALTY)")}<input className={field} value={form.recruiter_name} onChange={set("recruiter_name")} /></label>}
-        <label className="text-sm font-medium">{t("Team / Cluster")}
-          <select className={field} value={form.branch_id} onChange={set("branch_id")}>
-            <option value="">{t("Not set")}</option>
-            {branches.filter((b) => b.is_active).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-          </select>
-        </label>
-        <label className="text-sm font-medium">{t("Source")}
-          <select className={field} value={form.source} onChange={set("source")}>
-            <option value="">{t("Not set")}</option>
-            {summary.sources.map((s) => <option key={s} value={s}>{statusLabel(s)}</option>)}
-          </select>
-        </label>
-        <label className="text-sm font-medium">{t("Years of experience")}<input type="number" min={0} step="0.5" className={field} value={form.experience_years} onChange={set("experience_years")} /></label>
-        <label className="flex items-center gap-2 text-sm font-medium">
-          <input type="checkbox" checked={form.has_license} onChange={(e) => setForm((f) => ({ ...f, has_license: e.target.checked }))} className="h-4 w-4 accent-[var(--color-ab-accent)]" />
-          {t("Has a real estate license")}
-        </label>
-        <label className="text-sm font-medium">{t("License number")}<input className={field} value={form.license_number} onChange={set("license_number")} disabled={!form.has_license} /></label>
-        <label className="text-sm font-medium">{t("Screening score (0–100)")}<input type="number" min={0} max={100} className={field} value={form.screening_score} onChange={set("screening_score")} /></label>
-        <label className="text-sm font-medium">{t("Interview date")}<input type="date" className={field} value={form.interview_on} onChange={set("interview_on")} /></label>
+        <label className="text-sm font-medium">{t("Birth date")}<input type="date" className={field} value={form.birthday} onChange={set("birthday")} /></label>
+        <label className="text-sm font-medium">{t("Place of birth")}<input className={field} value={form.place_of_birth} onChange={set("place_of_birth")} /></label>
+        <label className="text-sm font-medium">{t("Civil status")}<input className={field} value={form.civil_status} onChange={set("civil_status")} /></label>
+        <label className="text-sm font-medium">{t("Nationality")}<input className={field} value={form.nationality} onChange={set("nationality")} /></label>
+        <label className="text-sm font-medium">{t("Religion")}<input className={field} value={form.religion} onChange={set("religion")} /></label>
+        <label className="text-sm font-medium">{t("Spouse's name")}<input className={field} value={form.spouse_name} onChange={set("spouse_name")} /></label>
+        <label className="text-sm font-medium">{t("Mother's name")}<input className={field} value={form.mother_name} onChange={set("mother_name")} /></label>
+        <label className="text-sm font-medium">{t("Father's name")}<input className={field} value={form.father_name} onChange={set("father_name")} /></label>
+        <label className="text-sm font-medium">{t("Elementary")}<input className={field} value={form.elementary} onChange={set("elementary")} /></label>
+        <label className="text-sm font-medium">{t("High school")}<input className={field} value={form.high_school} onChange={set("high_school")} /></label>
+        <label className="text-sm font-medium">{t("College")}<input className={field} value={form.college} onChange={set("college")} /></label>
+        <YesNoField label="Will you be working as a full-time agent?" value={form.will_work_full_time} onChange={setAnswer("will_work_full_time")} />
+        <YesNoField label="Have you had any experience in real estate selling?" value={form.has_real_estate_experience} onChange={setAnswer("has_real_estate_experience")} />
+        <label className="text-sm font-medium sm:col-span-2">{t("Work experience")}<textarea className={`${field} min-h-20`} value={form.work_experience} onChange={set("work_experience")} /></label>
+        <label className="text-sm font-medium sm:col-span-2">{t("References")}<textarea className={`${field} min-h-20`} value={form.references_info} onChange={set("references_info")} /></label>
+        <label className="text-sm font-medium">{t("Recruited by")}<input className={field} value={form.recruiter_name} onChange={(event) => setRecruiter(event.target.value)} /></label>
+        <label className="text-sm font-medium">{t("Unit")}
+          <input className={field} value={form.unit_name} onChange={(event) => {
+            const unit = event.target.value
+            const normalized = unit.toLowerCase().replace(/[^a-z0-9]/g, "")
+            const branch = normalized ? branches.find((option) => {
+              const name = option.name.toLowerCase().replace(/[^a-z0-9]/g, "")
+              return name === normalized || name.endsWith(normalized) || normalized.endsWith(name)
+            }) : undefined
+            setForm((current) => ({ ...current, unit_name: unit, branch_id: branch ? String(branch.id) : "" }))
+          }} /></label>
         <fieldset className="grid gap-3 rounded-xl border border-ab-border p-3 sm:col-span-2 sm:grid-cols-2">
-          <legend className="px-1 text-sm font-semibold">{t("Broker affiliation")}</legend>
-          <label className="flex items-start gap-2 text-sm font-medium sm:col-span-2">
-            <input type="checkbox" checked={form.not_bound_to_other_broker} onChange={(e) => setForm((f) => ({ ...f, not_bound_to_other_broker: e.target.checked }))} className="mt-0.5 h-4 w-4 accent-[var(--color-ab-accent)]" />
-            {t("The applicant declared they are not actively bound to another broker")}
-          </label>
-          <label className="text-sm font-medium">{t("Declaration date")}<input type="date" className={field} value={form.declaration_date} onChange={set("declaration_date")} /></label>
+          <legend className="px-1 text-sm font-semibold">{t("Applicant certification")}</legend>
+          <p className="text-sm text-ab-muted sm:col-span-2">
+            {t("I hereby certify that the facts above are true and correct to the best of my knowledge, and I will be responsible for any misrepresentation.")}
+          </p>
+          <label className="text-sm font-medium">{t("Printed name and signature")}<input className={field} value={form.printed_name} onChange={set("printed_name")} /></label>
+          <label className="text-sm font-medium">{t("Date signed")}<input type="date" className={field} value={form.signed_on} onChange={set("signed_on")} /></label>
+          <p className="text-xs text-ab-muted sm:col-span-2">{t("The applicant's handwritten signature is kept in the uploaded form image.")}</p>
         </fieldset>
-        <label className="text-sm font-medium sm:col-span-2">{t("Notes")}<textarea className={`${field} min-h-20`} value={form.notes} onChange={set("notes")} /></label>
         {error && <p role="alert" className="rounded-lg border border-ab-danger/40 bg-ab-danger/10 px-3 py-2 text-sm text-ab-danger sm:col-span-2">{error}</p>}
       </div>
     </Dialog>
+  )
+}
+
+function YesNoField({ label, value, onChange }: { label: string; value: boolean | null; onChange: (value: string) => void }) {
+  return (
+    <label className="text-sm font-medium">{t(label)}
+      <select className={field} value={value === null ? "" : value ? "yes" : "no"} onChange={(event) => onChange(event.target.value)}>
+        <option value="">{t("Choose an answer")}</option>
+        <option value="yes">{t("Yes")}</option>
+        <option value="no">{t("No")}</option>
+      </select>
+    </label>
   )
 }

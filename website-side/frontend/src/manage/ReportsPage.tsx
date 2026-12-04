@@ -70,6 +70,7 @@ function SalesReport({ start, end, period, team }: { start: string; end: string;
   const sellers = useSellerOptions()
   const [seller, setSeller] = useState("")
   const [project, setProject] = useState("")
+  const [breakdown, setBreakdown] = useState("")
   const [table, setTable] = useState(false)
   const query = useMemo(() => {
     const q = new URLSearchParams({ start, end, period })
@@ -98,6 +99,12 @@ function SalesReport({ start, end, period, team }: { start: string; end: string;
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end gap-2 print:hidden">
+        <Select label="Sales table" value={breakdown} onChange={setBreakdown} options={[
+          { value: "", label: "Select a table" },
+          { value: "top_sellers", label: "Top sellers" },
+          { value: "by_team", label: "By team / cluster" },
+          { value: "by_project", label: "By property / project" },
+        ]} />
         <Select label="Seller" value={seller} onChange={setSeller} options={[{ value: "", label: "All sellers" }, ...sellers.map((s) => ({ value: s.agent_id, label: s.full_name }))]} />
         <label className="text-xs font-semibold text-ab-muted">{t("Property / project")}<input className={`${field} mt-1 block`} value={project} onChange={(e) => setProject(e.target.value)} placeholder={t("Any")} /></label>
       </div>
@@ -117,14 +124,12 @@ function SalesReport({ start, end, period, team }: { start: string; end: string;
                 format={(v) => peso(v)} axisFormat={(v) => pesoShort(v)} />
             ) : <p className="text-sm italic text-ab-faint">{t("No completed sales in this period.")}</p>}
           </Section>
-          <div className="grid gap-5 lg:grid-cols-2">
-            <div><h2 className="mb-2 font-bold">{t("Top sellers")}</h2>
-              <DataTable exportTitle="Top sellers" rows={data.top_sellers} columns={groupColumns("Seller", { key: "team", label: "Team", sort: (g) => g.team ?? "", render: (g) => text(g.team), hideOnPhone: true })} rowKey={(g) => g.agent_id ?? g.name} empty="No sales." initialSort={{ key: "revenue", dir: "desc" }} /></div>
-            <div><h2 className="mb-2 font-bold">{t("By team / cluster")}</h2>
-              <DataTable exportTitle="Sales by team" rows={data.by_team} columns={groupColumns("Team / Cluster")} rowKey={(g) => g.name} empty="No sales." initialSort={{ key: "revenue", dir: "desc" }} /></div>
-          </div>
-          <div><h2 className="mb-2 font-bold">{t("By property / project")}</h2>
-            <DataTable exportTitle="Sales by project" rows={data.by_project} columns={groupColumns("Property / project", { key: "developer", label: "Developer", sort: (g) => g.developer ?? "", render: (g) => text(g.developer), hideOnPhone: true })} rowKey={(g) => g.name} empty="No sales." initialSort={{ key: "revenue", dir: "desc" }} /></div>
+          {breakdown === "top_sellers" && <div><h2 className="mb-2 font-bold">{t("Top sellers")}</h2>
+            <DataTable exportTitle="Top sellers" rows={data.top_sellers} columns={groupColumns("Seller", { key: "team", label: "Team", sort: (g) => g.team ?? "", render: (g) => text(g.team), hideOnPhone: true })} rowKey={(g) => g.agent_id ?? g.name} empty="No sales." initialSort={{ key: "revenue", dir: "desc" }} /></div>}
+          {breakdown === "by_team" && <div><h2 className="mb-2 font-bold">{t("By team / cluster")}</h2>
+            <DataTable exportTitle="Sales by team" rows={data.by_team} columns={groupColumns("Team / Cluster")} rowKey={(g) => g.name} empty="No sales." initialSort={{ key: "revenue", dir: "desc" }} /></div>}
+          {breakdown === "by_project" && <div><h2 className="mb-2 font-bold">{t("By property / project")}</h2>
+            <DataTable exportTitle="Sales by project" rows={data.by_project} columns={groupColumns("Property / project", { key: "developer", label: "Developer", sort: (g) => g.developer ?? "", render: (g) => text(g.developer), hideOnPhone: true })} rowKey={(g) => g.name} empty="No sales." initialSort={{ key: "revenue", dir: "desc" }} /></div>}
           <div><h2 className="mb-2 font-bold">{t("Every sale in the period")}</h2>
             <DataTable exportTitle="Sales" rows={data.sales} columns={saleColumns} rowKey={(s) => s.transaction_id} empty="No completed sales in this period." initialSort={{ key: "date", dir: "desc" }} /></div>
         </>

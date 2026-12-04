@@ -3,11 +3,10 @@
 The form's rows ("Full name  Patricia Anne Lim") are found by their labels;
 OCR often drops the spaces ("Dateofbirth", "AndreaVillanueva"), so labels are
 matched letter by letter and names are compared without spaces. The
-recruiter and team are matched to the sellers and teams recorded in ALTY.
+recruiter and unit are matched to the sellers and teams recorded in ALTY.
 
-Nothing is invented: a detail that isn't on the form is left out, and the
-broker declaration (a ticked box that OCR can't see reliably) is left for a
-person to confirm.
+Nothing is invented: a detail that isn't on the form is left out, and answers
+marked by checkboxes are left for a person to confirm.
 """
 
 from __future__ import annotations
@@ -29,20 +28,33 @@ LABELS: dict[str, tuple[str, ...]] = {
     "phone_number": ("mobile number", "mobile no", "cellphone number", "contact number", "contact no", "phone number",
                      "telephone number", "telephone no", "telephone", "tel no"),
     "email": ("email address", "e-mail address", "email", "e-mail"),
+    "place_of_birth": ("place of birth", "birthplace"),
+    "civil_status": ("civil status", "marital status"),
+    "nationality": ("nationality",),
+    "religion": ("religion",),
+    "spouse_name": ("spouse's name", "spouse name"),
+    "mother_name": ("mother's name", "mother name"),
+    "father_name": ("father's name", "father name"),
+    "elementary": ("elementary school", "elementary"),
+    "high_school": ("high school",),
+    "college": ("college",),
+    "will_work_full_time": ("will you be working as a full time agent", "will you work full time"),
+    "has_real_estate_experience": ("have you had any experience in real estate selling",
+                                   "real estate selling experience"),
+    "work_experience": ("work experience",),
+    "references_info": ("references",),
     "recruiter": ("recruited by", "referred by", "recruiter", "sponsor"),
     "team": ("team / cluster", "team/cluster", "team", "cluster", "unit"),
-    "experience": ("real estate experience", "years of experience", "experience"),
-    "license": ("prc license no", "prc license number", "license number", "license no", "prc no"),
-    "source": ("how you heard about us", "how did you hear about us", "source"),
+    "printed_name": ("printed name and signature", "printed name signature", "printed name"),
+    "signed_on": ("date signed", "date"),
 }
-SOURCES = (("referr", "REFERRAL"), ("walk", "WALK_IN"), ("job fair", "JOB_FAIR"), ("jobfair", "JOB_FAIR"),
-           ("facebook", "SOCIAL_MEDIA"), ("social", "SOCIAL_MEDIA"), ("online", "ONLINE"), ("website", "ONLINE"))
+MULTILINE_FIELDS = {"work_experience", "references_info"}
 
 
 def _pattern(label: str) -> re.Pattern:
     """Letters of the label with anything (or nothing) between them, at the start of a line."""
     letters = [re.escape(ch) for ch in label.casefold() if ch.isalnum()]
-    return re.compile(r"^\s*" + r"[^a-z0-9]*".join(letters) + r"[\s:.\-]*(?P<value>.*)$", re.IGNORECASE)
+    return re.compile(r"^\s*" + r"[^a-z0-9]*".join(letters) + r"[\s:?.\-]*(?P<value>.*)$", re.IGNORECASE)
 
 
 _PATTERNS = sorted(((field, label, _pattern(label)) for field, labels in LABELS.items() for label in labels),
@@ -77,9 +89,19 @@ def raw_rows(text: str) -> dict[str, str]:
         if parsed is None:
             continue
         field, value = parsed
+        if field in MULTILINE_FIELDS:
+            parts = [value] if value else []
+            following_index = index + 1
+            while following_index < len(lines) and lines[following_index]:
+                following = label_of(lines[following_index])
+                if following is not None:
+                    break
+                parts.append(lines[following_index])
+                following_index += 1
+            value = "\n".join(parts).strip()
         # A PDF puts the written value on its own line, right after the label.
         # ("Team Pinyas" starts like a label but has a value, so it is the value.)
-        if not value and index + 1 < len(lines) and lines[index + 1]:
+        elif not value and index + 1 < len(lines) and lines[index + 1]:
             following = label_of(lines[index + 1])
             if following is None or following[1]:
                 value = lines[index + 1]
@@ -103,6 +125,16 @@ def read_form(db: Session, text: str) -> dict:
             notes.append("The date of birth couldn't be read; enter it from the form.")
     if rows.get("address"):
         fields["address"] = " ".join(rows["address"].split())
+    for field in ("place_of_birth", "civil_status", "nationality", "religion", "spouse_name", "mother_name",
+                  "father_name", "elementary", "high_school", "college", "work_experience", "references_info",
+                  "printed_name"):
+        if rows.get(field):
+            fields[field] = "\n".join(_spaced(line) for line in rows[field].splitlines() if line.strip())
+    if rows.get("signed_on"):
+        try:
+            fields["signed_on"] = parse_date(_spaced(rows["signed_on"])).date().isoformat()
+        except (ValueError, OverflowError):
+            notes.append("The signature date couldn't be read; enter it from the form.")
     if rows.get("phone_number"):
         digits = re.sub(r"[^\d+]", "", rows["phone_number"])
         if len(re.sub(r"\D", "", digits)) >= 7:
@@ -114,37 +146,23 @@ def read_form(db: Session, text: str) -> dict:
     if rows.get("recruiter"):
         wanted = _letters(rows["recruiter"])
         agent = next((a for a in db.execute(select(Agent)).scalars() if _letters(a.full_name) == wanted), None)
+        fields["recruiter_name"] = _spaced(rows["recruiter"])
         if agent is not None:
             fields["recruiter_agent_id"] = agent.agent_id
         else:
-            fields["recruiter_name"] = _spaced(rows["recruiter"])
             notes.append("The recruiter isn't a seller in ALTY under that name; check the spelling.")
     if rows.get("team"):
+        fields["unit_name"] = _spaced(rows["team"])
         wanted = _letters(rows["team"])
         team = next((b for b in db.execute(select(Branch)).scalars()
                      if _letters(b.name) == wanted or _letters(b.name).endswith(wanted) or wanted.endswith(_letters(b.name))), None)
         if team is not None:
             fields["branch_id"] = team.id
         else:
-            notes.append(f"No team named “{rows['team']}” is set up; choose the team yourself.")
-    if rows.get("experience"):
-        number = re.search(r"\d+(?:\.\d+)?", rows["experience"])
-        if number:
-            fields["experience_years"] = float(number.group())
-        elif re.search(r"\bnone\b|^none|^no\b", rows["experience"].casefold()):
-            fields["experience_years"] = 0.0
-    if rows.get("license"):
-        value = rows["license"]
-        if re.match(r"\s*(none|n/?a|no\b|wala)", value, re.IGNORECASE) or _letters(value).startswith("none"):
-            fields["has_license"] = False
-        elif re.search(r"\d", value):
-            fields["has_license"] = True
-            fields["license_number"] = value.strip()
-    if rows.get("source"):
-        lowered = rows["source"].casefold()
-        source = next((code for word, code in SOURCES if word in lowered), None)
-        fields["source"] = source or "OTHER"
+            notes.append(f"No unit named “{rows['team']}” is set up; choose the unit yourself.")
+    if rows.get("will_work_full_time") or rows.get("has_real_estate_experience"):
+        notes.append("Confirm the full-time and real-estate experience answers from the marked boxes.")
     if fields:
-        notes.append("Tick the declaration that the applicant isn't bound to another broker after checking the form.")
+        notes.append("Check every detail against the completed form before saving.")
     return {"fields": fields, "found": sorted(fields), "notes": notes}
 

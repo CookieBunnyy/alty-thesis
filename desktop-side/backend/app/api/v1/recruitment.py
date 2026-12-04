@@ -45,8 +45,25 @@ class ApplicantInput(BaseModel):
     phone_number: str | None = Field(default=None, max_length=40)
     address: str | None = Field(default=None, max_length=500)
     birthday: date | None = None
+    place_of_birth: str | None = Field(default=None, max_length=255)
+    civil_status: str | None = Field(default=None, max_length=60)
+    nationality: str | None = Field(default=None, max_length=100)
+    religion: str | None = Field(default=None, max_length=100)
+    spouse_name: str | None = Field(default=None, max_length=200)
+    mother_name: str | None = Field(default=None, max_length=200)
+    father_name: str | None = Field(default=None, max_length=200)
+    elementary: str | None = Field(default=None, max_length=255)
+    high_school: str | None = Field(default=None, max_length=255)
+    college: str | None = Field(default=None, max_length=255)
+    will_work_full_time: bool | None = None
+    has_real_estate_experience: bool | None = None
+    work_experience: str | None = Field(default=None, max_length=5000)
+    references_info: str | None = Field(default=None, max_length=5000)
+    printed_name: str | None = Field(default=None, max_length=200)
+    signed_on: date | None = None
     recruiter_agent_id: str | None = Field(default=None, max_length=32)
     recruiter_name: str | None = Field(default=None, max_length=200)
+    unit_name: str | None = Field(default=None, max_length=200)
     not_bound_to_other_broker: bool | None = None
     declaration_date: date | None = None
     branch_id: int | None = None
@@ -59,8 +76,11 @@ class ApplicantInput(BaseModel):
     interview_on: date | None = None
     notes: str | None = None
 
-    @field_validator("full_name", "email", "phone_number", "address", "desired_designation", "source",
-                     "license_number", "notes", "recruiter_agent_id", "recruiter_name", mode="before")
+    @field_validator("full_name", "email", "phone_number", "address", "place_of_birth", "civil_status",
+                     "nationality", "religion", "spouse_name", "mother_name", "father_name", "elementary",
+                     "high_school", "college", "work_experience", "references_info", "printed_name",
+                     "desired_designation", "source", "license_number", "notes", "recruiter_agent_id",
+                     "recruiter_name", "unit_name", mode="before")
     @classmethod
     def blank_is_none(cls, value):
         if isinstance(value, str):
@@ -153,8 +173,17 @@ def _serialize(applicant: AgentApplicant, branches: dict[int, str], recruiters: 
     return {
         "id": applicant.id, "full_name": applicant.full_name, "email": applicant.email,
         "phone_number": applicant.phone_number, "address": applicant.address, "birthday": applicant.birthday,
+        "place_of_birth": applicant.place_of_birth, "civil_status": applicant.civil_status,
+        "nationality": applicant.nationality, "religion": applicant.religion, "spouse_name": applicant.spouse_name,
+        "mother_name": applicant.mother_name, "father_name": applicant.father_name, "elementary": applicant.elementary,
+        "high_school": applicant.high_school, "college": applicant.college,
+        "will_work_full_time": applicant.will_work_full_time,
+        "has_real_estate_experience": applicant.has_real_estate_experience,
+        "work_experience": applicant.work_experience, "references_info": applicant.references_info,
+        "printed_name": applicant.printed_name, "signed_on": applicant.signed_on,
         "recruiter_agent_id": applicant.recruiter_agent_id,
         "recruiter_name": applicant.recruiter_name or recruiters.get(applicant.recruiter_agent_id),
+        "unit_name": applicant.unit_name,
         "not_bound_to_other_broker": applicant.not_bound_to_other_broker,
         "declaration_date": applicant.declaration_date,
         "branch_id": applicant.branch_id, "branch_name": branches.get(applicant.branch_id),
@@ -293,9 +322,6 @@ def move_applicant(applicant_id: int, payload: StageInput, db: Session = Depends
                                                     f"{NEXT.get(applicant.status, 'onboarding')}")
     if target == "REJECTED" and not payload.note:
         raise HTTPException(status_code=422, detail="Give a reason for rejecting the applicant")
-    if target == "APPROVED" and applicant.not_bound_to_other_broker is not True:
-        raise HTTPException(status_code=409, detail="Record the applicant's declaration that they are not bound to "
-                                                    "another broker before approving")
     previous = applicant.status
     applicant.status = target
     _log(applicant, target, actor, payload.note)
@@ -437,8 +463,10 @@ def read_recruitment_form(file: UploadFile = File(...), db: Session = Depends(ge
 
 
 # Filled from the form only when the applicant record has nothing there yet.
-FILLABLE = ("full_name", "birthday", "address", "phone_number", "email", "recruiter_agent_id", "recruiter_name",
-            "branch_id", "experience_years", "has_license", "license_number", "source")
+FILLABLE = ("full_name", "birthday", "address", "phone_number", "email", "place_of_birth", "civil_status",
+            "nationality", "religion", "spouse_name", "mother_name", "father_name", "elementary", "high_school",
+            "college", "will_work_full_time", "has_real_estate_experience", "work_experience", "references_info",
+            "printed_name", "signed_on", "recruiter_agent_id", "recruiter_name", "unit_name", "branch_id")
 
 
 @router.post("/applicants/{applicant_id}/fill-from-forms")
@@ -461,7 +489,7 @@ def fill_from_forms(applicant_id: int, db: Session = Depends(get_db), actor: Use
         value = result["fields"].get(field)
         if value is None:
             continue
-        if field == "birthday":
+        if field in ("birthday", "signed_on"):
             value = date.fromisoformat(value)
         current = getattr(applicant, field)
         empty = current in (None, "") or (field == "has_license" and current is False and value is True)

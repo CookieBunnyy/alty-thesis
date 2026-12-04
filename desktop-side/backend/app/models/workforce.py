@@ -31,14 +31,31 @@ class AgentApplicant(Base):
     phone_number: Mapped[str | None] = mapped_column(String(40), nullable=True)
     address: Mapped[str | None] = mapped_column(String(500), nullable=True)
     birthday: Mapped[date | None] = mapped_column(Date, nullable=True)
+    place_of_birth: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    civil_status: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    nationality: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    religion: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    spouse_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    mother_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    father_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    elementary: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    high_school: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    college: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    will_work_full_time: Mapped[bool | None] = mapped_column(nullable=True)
+    has_real_estate_experience: Mapped[bool | None] = mapped_column(nullable=True)
+    work_experience: Mapped[str | None] = mapped_column(Text, nullable=True)
+    references_info: Mapped[str | None] = mapped_column(Text, nullable=True)
+    printed_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    signed_on: Mapped[date | None] = mapped_column(Date, nullable=True)
     # Who recruited the applicant: a seller in ALTY, or a name when not in ALTY.
     recruiter_agent_id: Mapped[str | None] = mapped_column(
         String(32), ForeignKey("agents.agent_id", ondelete="SET NULL"), nullable=True, index=True)
     recruiter_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
-    # Declaration that the recruit is not actively bound to another broker.
+    unit_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    # Legacy declaration retained for existing applicant records.
     not_bound_to_other_broker: Mapped[bool | None] = mapped_column(nullable=True)
     declaration_date: Mapped[date | None] = mapped_column(Date, nullable=True)
-    # The team / cluster (stored in the branches table).
+    # The unit / team (linked to the branches table when it matches one).
     branch_id: Mapped[int | None] = mapped_column(
         Integer, ForeignKey("branches.id", ondelete="SET NULL"), nullable=True, index=True)
     desired_designation: Mapped[str | None] = mapped_column(String(60), nullable=True)

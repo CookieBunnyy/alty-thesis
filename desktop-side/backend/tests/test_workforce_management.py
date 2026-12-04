@@ -225,20 +225,25 @@ def test_recruitment_details_and_seller_login(api, admin, agents, db):
     made = api.post(base, headers=admin, json={
         "full_name": "Rosa Linda", "birthday": "1996-04-12", "phone_number": "0917 111 2222",
         "address": "San Pablo, Laguna", "email": "rosa@example.com", "recruiter_agent_id": agents[0],
-        "branch_id": team})
+        "branch_id": team, "unit_name": "San Pablo Team", "place_of_birth": "San Pablo, Laguna",
+        "civil_status": "Single", "nationality": "Filipino", "religion": "Roman Catholic",
+        "spouse_name": "N/A", "mother_name": "Maria Linda", "father_name": "Pedro Linda",
+        "elementary": "San Pablo Elementary", "high_school": "San Pablo High School",
+        "college": "Laguna State Polytechnic University", "will_work_full_time": True,
+        "has_real_estate_experience": False, "work_experience": "N/A", "references_info": "N/A",
+        "printed_name": "Rosa Linda", "signed_on": "2026-04-12"})
     assert made.status_code == 201, made.text
     applicant = made.json()
     assert applicant["birthday"] == "1996-04-12" and applicant["recruiter_name"] == "Angela Cruz"
     assert applicant["branch_name"] == "San Pablo Team"
+    assert applicant["place_of_birth"] == "San Pablo, Laguna" and applicant["civil_status"] == "Single"
+    assert applicant["nationality"] == "Filipino" and applicant["religion"] == "Roman Catholic"
+    assert applicant["will_work_full_time"] is True and applicant["has_real_estate_experience"] is False
+    assert applicant["unit_name"] == "San Pablo Team" and applicant["signed_on"] == "2026-04-12"
     assert api.post(base, headers=admin, json={"full_name": "X", "recruiter_agent_id": "AGT-NOPE"}).status_code == 422
     stage = f"{base}/{applicant['id']}/stage"
     for status in ("SCREENING", "INTERVIEW"):
         api.post(stage, headers=admin, json={"status": status})
-    # Approval needs the declaration that the recruit isn't bound to another broker.
-    refused = api.post(stage, headers=admin, json={"status": "APPROVED"})
-    assert refused.status_code == 409 and "another broker" in refused.json()["detail"]
-    api.put(f"{base}/{applicant['id']}", headers=admin, json={"not_bound_to_other_broker": True,
-                                                              "declaration_date": "2026-11-01"})
     assert api.post(stage, headers=admin, json={"status": "APPROVED"}).status_code == 200
     onboarded = api.post(f"{base}/{applicant['id']}/onboard", headers=admin, json={
         "account": {"username": "rosa.linda", "password": "seller-pass-1"}})
