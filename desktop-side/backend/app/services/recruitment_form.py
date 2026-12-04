@@ -23,13 +23,14 @@ from app.services.document_extraction import parse_date
 
 # field -> printed labels (longest first is decided below).
 LABELS: dict[str, tuple[str, ...]] = {
-    "full_name": ("full name", "name of applicant", "applicant name", "applicant's name", "complete name"),
+    "full_name": ("full name", "name of applicant", "applicant name", "applicant's name", "complete name", "name"),
     "birthday": ("date of birth", "birth date", "birthday", "birthdate"),
     "address": ("home address", "present address", "complete address", "address"),
-    "phone_number": ("mobile number", "mobile no", "cellphone number", "contact number", "contact no", "phone number"),
+    "phone_number": ("mobile number", "mobile no", "cellphone number", "contact number", "contact no", "phone number",
+                     "telephone number", "telephone no", "telephone", "tel no"),
     "email": ("email address", "e-mail address", "email", "e-mail"),
     "recruiter": ("recruited by", "referred by", "recruiter", "sponsor"),
-    "team": ("team / cluster", "team/cluster", "team", "cluster"),
+    "team": ("team / cluster", "team/cluster", "team", "cluster", "unit"),
     "experience": ("real estate experience", "years of experience", "experience"),
     "license": ("prc license no", "prc license number", "license number", "license no", "prc no"),
     "source": ("how you heard about us", "how did you hear about us", "source"),

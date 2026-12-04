@@ -15,7 +15,7 @@ import { PhilippineAddressSelect } from "@/components/PhilippineAddressSelect"
 import { PhilippinePhoneInput } from "@/components/PhilippinePhoneInput"
 import { internationalMobileNumber, isPhilippineMobileNumber } from "@/lib/phone"
 import { FormFilePicker, RecruitmentForms } from "./recruitmentForms"
-import { uploadForms, type ApplicantFormFile } from "./recruitmentFormsApi"
+import { compressRecruitmentImage, uploadForms, type ApplicantFormFile } from "./recruitmentFormsApi"
 
 type Applicant = {
   id: number; full_name: string; email: string | null; phone_number: string | null; address: string | null
@@ -384,7 +384,7 @@ function ApplicantForm({ applicant, summary, onClose, onSaved }: { applicant: Ap
     setReading({ state: "reading" })
     try {
       const data = new FormData()
-      data.append("file", file)
+      data.append("file", await compressRecruitmentImage(file))
       const read = await api<{ fields: Record<string, string | number | boolean>; found: string[]; notes: string[] }>("/recruitment/forms/read", { method: "POST", body: data })
       const f = read.fields
       setForm((current) => {

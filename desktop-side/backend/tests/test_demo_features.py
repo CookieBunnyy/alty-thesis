@@ -388,6 +388,13 @@ def test_sellers_set_the_number_buyers_call(api, admin, db):
 def test_recruitment_form_details_are_read_from_the_photo(api, admin, db):
     """The Filing Manager uploads the form; the details fill themselves."""
     from tests import documents as build
+    from app.services.recruitment_form import raw_rows, read_form
+
+    printed_text = "NAME: Patricia Anne Lim\nTELEPHONE: 0917 555 0177\nUNIT: Dasmarinas"
+    printed_form = read_form(db, printed_text)
+    assert printed_form["fields"]["full_name"] == "Patricia Anne Lim"
+    assert printed_form["fields"]["phone_number"] == "09175550177"
+    assert raw_rows(printed_text)["team"] == "Dasmarinas"
 
     _make_user("filer2", "Filing Manager")
     filer = login(api, "filer2")
